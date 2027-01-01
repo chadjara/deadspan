@@ -107,6 +107,13 @@ struct PlateButtonStyle: ButtonStyle {
     }
 }
 
+/// Draws the label as it is, also when it cannot be pressed. The system would fade it until it is hard to read.
+struct ClearButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.scaleEffect(configuration.isPressed ? 0.96 : 1).animation(.snappy(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
 /// An amount of scrap, the game's money.
 struct ScrapLabel: View {
     var amount: Int

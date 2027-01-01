@@ -18,8 +18,8 @@ import simd
     private let clock = GPUClock()
     private let gate = DispatchSemaphore(value: Renderer.framesAhead)
     private var slot = 0
-    /// Two keeps touches close to the picture: what you see is never more than two frames behind your finger.
-    private static let framesAhead = 2
+    /// The most frames that can be waiting. Normally there is only one, so the picture stays close to your finger.
+    private static let framesAhead = 3
 
     private struct Pipelines {
         var model, shadow, deck, depths, sky, skyMap, spot, streak, weather, panel, overlay, shrink, grow, finish: any MTLRenderPipelineState

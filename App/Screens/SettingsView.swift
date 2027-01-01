@@ -46,8 +46,8 @@ struct SettingsView: View {
                 }
                 group("Progress") {
                     note("Your name, settings and progress are saved only on this device. The game has no accounts and sends nothing to a server.")
-                    Button("Start the campaign again", role: .destructive) { asksToStartAgain = true }
-                        .buttonStyle(PlateButtonStyle(color: Theme.inset)).foregroundStyle(Theme.bad)
+                    Button(role: .destructive) { asksToStartAgain = true } label: { Text("Start the campaign again").foregroundStyle(Theme.bad) }
+                        .buttonStyle(PlateButtonStyle(color: Theme.inset))
                 }
                 Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")").font(.plain(15, .footnote)).foregroundStyle(Theme.quiet)
             }

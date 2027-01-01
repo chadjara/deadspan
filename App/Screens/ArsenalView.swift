@@ -42,6 +42,7 @@ struct UpgradeRow: View {
                         Image(systemName: upgrade.symbol).font(.system(size: 18, weight: .bold)).frame(height: 22).foregroundStyle(Theme.ink)
                         Text(upgrade.name).font(.heavy(18, .headline)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
                         Text(save.effect(upgrade)).font(.plain(14, .caption)).foregroundStyle(Theme.quiet).lineLimit(1).minimumScaleFactor(0.65)
+                        Spacer(minLength: 0)
                         Group {
                             if isMaxed { Text("Full").font(.heavy(17, .headline)).foregroundStyle(Theme.good) } else { ScrapLabel(amount: price, size: 17, color: canBuy ? Theme.onAccent : Theme.quiet) }
                         }
@@ -50,12 +51,14 @@ struct UpgradeRow: View {
                         .overlay(SignShape(cut: 7).strokeBorder(Theme.ink.opacity(canBuy ? 0 : 0.16), lineWidth: 1))
                         .padding(.top, 2)
                     }
-                    .padding(8).frame(maxWidth: .infinity).background(color, in: SignShape(cut: 10)).contentShape(Rectangle())
+                    .padding(8).frame(maxWidth: .infinity, maxHeight: .infinity).background(color, in: SignShape(cut: 10)).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).disabled(!canBuy)
+                .buttonStyle(ClearButtonStyle()).disabled(!canBuy)
                 .accessibilityIdentifier("upgrade-\(upgrade)")
             }
         }
+        // All three are as tall as the tallest.
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

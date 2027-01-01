@@ -84,7 +84,7 @@ private struct LevelButton: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ClearButtonStyle())
         .disabled(state == .locked)
         .accessibilityLabel(Text(state == .locked ? "Level \(level), locked" : state == .next ? "Level \(level), next" : "Level \(level), cleared, \(stars) of 3 stars"))
         .accessibilityIdentifier("level-\(level)")
