@@ -15,7 +15,7 @@ struct Mood {
     var bloom: Float
 
     private struct Day {
-        var top: Int, horizon: Int, ground: Int, sun: Int, power: Float, clouds: Float, toSun: SIMD3<Float>, weather: Weather, haze: Float
+        var top: UInt32, horizon: UInt32, ground: UInt32, sun: UInt32, power: Float, clouds: Float, toSun: SIMD3<Float>, weather: Weather, haze: Float
     }
 
     private static let days: [Day] = [

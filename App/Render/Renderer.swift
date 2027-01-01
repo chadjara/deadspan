@@ -193,7 +193,7 @@ import simd
     func draw(_ world: World, camera: Camera, time: Float, fade: Float, to drawable: any CAMetalDrawable) {
         let texture = drawable.texture
         prepareTargets(width: texture.width, height: texture.height)
-        guard let targets, let commands = queue.makeCommandBuffer() else { return gate.signal() }
+        guard let targets, let commands = queue.makeCommandBuffer() else { return giveUpRoom() }
         keepPace()
         slot = (slot + 1) % Self.framesAhead
         let store = stores[slot]

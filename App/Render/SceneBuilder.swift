@@ -488,7 +488,7 @@ struct FloatingWord {
             let half = letters.width(w.text) * size / letters.capHeight / 2
             var centre = place
             centre.x = clamp(centre.x, camera.target.x * 0.2 - limit + half, camera.target.x * 0.2 + limit - half)
-            let hue = w.isGood ? RGB(1, 1, 1) : RGB(0xFF7A5E)
+            let hue = w.isGood ? RGB(repeating: 1) : RGB(0xFF7A5E)
             letters.layOut(w.text, at: centre + (camera.right * 0.07 - camera.up * 0.07) * size, right: camera.right, up: camera.up, size: size, color: [0, 0.03, 0.05, 0.7 * fade], into: &words)
             letters.layOut(w.text, at: centre, right: camera.right, up: camera.up, size: size, color: SIMD4(hue, fade), into: &words)
         }
