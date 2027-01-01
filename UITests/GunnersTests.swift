@@ -9,9 +9,11 @@ import XCTest
         let guns = [0, 1, 2, 4, 6, 8, 10, 12, 15, 18, 21, 24, 27, 30, 34]
         let gun = guns.lastIndex { level > $0 } ?? 0
         let stars = (1..<max(1, level)).map { _ in "3" }.joined(separator: ",")
-        let marks = guns.indices.map { $0 < gun ? "2" : "1" }.joined(separator: ",")
+        let marks = guns.indices.map { $0 < gun ? "2" : $0 == gun && level > 1 ? "3" : "1" }.joined(separator: ",")
+        // What the campaign simulator says a player owns by then.
+        let power = level < 12 ? (level - 1) * 3 / 2 : level + 6
         return """
-        {"name":"\(name)","level":\(level),"scrap":\(scrap),"droids":\(level * 640),"fails":0,"squad":\(min(17, level / 2)),"power":\(level),"rate":\(min(30, level)),\
+        {"name":"\(name)","level":\(level),"scrap":\(scrap),"droids":\(level * 640),"fails":0,"squad":\(min(17, level * 4 / 5)),"power":\(power),"rate":\(min(30, level)),\
         "gun":\(gun),"marks":[\(marks)],"stars":[\(stars)],"resistance":\(level * 47),"veterans":\(level > 1 ? 6 : 0),"chapterSeen":\((level - 1) / 5 + 1)}
         """
     }
@@ -192,7 +194,7 @@ import XCTest
         for (i, level) in [3, 6, 9, 12, 15, 18, 21, 24, 27, 30].enumerated() {
             let app = launch("boss", level: level, look: i % 2 == 0 ? "light" : "dark", bot: "careful", extra: ["GUNNERS_FPS": "1"])
             XCTAssertTrue(app.staticTexts["run-level"].waitForExistence(timeout: 90))
-            sleep(4)
+            sleep(3)
             picture("3\(i)-boss-\(level)")
             app.terminate()
         }

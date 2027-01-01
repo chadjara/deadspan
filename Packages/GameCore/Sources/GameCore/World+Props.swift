@@ -81,7 +81,7 @@ extension World {
             switch prop.kind {
             case .squadSign, .doubleSign, .damageSign, .rateSign:
                 if isPlaying, !prop.isUsed, prop.z > -0.4 - squadRadius * 0.4, prop.z < 2, abs(squadX - prop.x) <= 1.98 { pass(i) }
-                if i < props.count, props[i].isUsed { props[i].size *= exp(-5.2 * dt) }
+                if i < props.count, props[i].isUsed { props[i].size *= exp(-13 * dt) }
             case .gunCrate, .squadCrate:
                 if isPlaying, !prop.isGone, prop.z > -squadRadius - 0.7 {
                     var crushed = 0
@@ -108,7 +108,7 @@ extension World {
                     if i < props.count { hitProp(i, damage: .greatestFiniteMagnitude, weight: 0) }
                 }
             }
-            if i < props.count, props[i].z > 14 || props[i].isGone || (props[i].isUsed && props[i].size < 0.1) { props.remove(at: i) }
+            if i < props.count, props[i].z > 14 || props[i].isGone || (props[i].isUsed && props[i].size < 0.2) { props.remove(at: i) }
         }
     }
 

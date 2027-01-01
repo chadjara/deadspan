@@ -274,9 +274,11 @@ struct FloatingWord {
                 crumble = clamp((d.wreck - 0.28) * 2.1, 0.001, 1)
                 place.y = place.y * (1 - t) + 0.1 * d.size * t
             }
+            // Big droids are hit all the time, so they only glint. Small ones flash.
+            let flash = d.flash * (d.size > 1.6 ? 0.3 : 0.75)
             let frost: Float = d.slowed > 0 ? min(1, d.slowed * 2) : 0
-            add(model, place, size: d.size, yaw: d.heading, step: d.phase, swing: swing, tint: tint, flash: d.flash, frost: frost, pitch: pitch, roll: roll, crumble: crumble)
-            if let carried { add(carried, place, size: d.size, yaw: d.heading, step: d.phase, swing: swing, tint: tint, flash: d.flash, frost: frost, pitch: pitch, roll: roll, crumble: crumble) }
+            add(model, place, size: d.size, yaw: d.heading, step: d.phase, swing: swing, tint: tint, flash: flash, frost: frost, pitch: pitch, roll: roll, crumble: crumble)
+            if let carried { add(carried, place, size: d.size, yaw: d.heading, step: d.phase, swing: swing, tint: tint, flash: flash, frost: frost, pitch: pitch, roll: roll, crumble: crumble) }
             if d.wreck == 0 { shade(d.x, d.z, d.radius * 1.35, 0.45) }
         }
     }
@@ -287,7 +289,7 @@ struct FloatingWord {
         let shakeX = b.wreck > 0 ? sin(time * 50) * 0.1 : 0
         let isFloating = b.info.model == 7 || b.info.model == 9
         let place = SIMD3<Float>(b.x + shakeX, (isFloating ? (0.5 + sin(time * 1.1) * 0.35) * scale : 0) - max(0, b.wreck - 1.2) * 1.5, b.z)
-        add(bosses[b.info.model], place, size: scale, step: b.phase, swing: b.hasArrived ? 0.07 : 0.34, raise: b.armRaise, flash: b.flash * 0.45,
+        add(bosses[b.info.model], place, size: scale, step: b.phase, swing: b.hasArrived ? 0.07 : 0.34, raise: b.armRaise, flash: b.flash * 0.22,
             pitch: b.wreck > 0 ? 0.12 * min(1, b.wreck) : 0, crumble: b.wreck > 0.5 ? clamp((b.wreck - 0.5) * 0.7, 0.001, 1) : 0)
         shade(b.x, b.z, b.radius * 1.5, 0.6)
         let hue = Self.bossGlow[b.info.model]
@@ -434,7 +436,7 @@ struct FloatingWord {
             }
             if gun.splash > 0 {
                 add(shot, p, size: gun.width * 1.5, tint: gun.color)
-                spot(p, gun.width * 3.4, gun.color, 0.7, solid: 0)
+                spot(p, gun.width * 2.8, gun.color, 0.38, solid: 0)
                 streaks.append(Streak(from: SIMD4(p - d * gun.length * 1.8, gun.width * 0.6), to: SIMD4(p, 1), color: SIMD4(gun.color, 0.7)))
                 continue
             }
@@ -456,14 +458,14 @@ struct FloatingWord {
         for p in world.particles {
             let t = p.age / p.life
             if p.isGlow {
-                spot(p.position, p.size * (1.6 + t * 1.2), p.color * 1.6, (1 - t) * 0.85, solid: p.size > 0.5 ? 0 : 0.15)
+                spot(p.position, p.size * (1.6 + t * 1.2), p.color * 1.3, (1 - t) * (p.size > 0.5 ? 0.38 : 0.8), solid: p.size > 0.5 ? 0.1 : 0.15)
                 // The biggest flashes light the road and show a ring.
                 if p.size > 0.7 {
                     flats.append(Panel(middle: [p.position.x, 0.04, p.position.z, PanelKind.ring.rawValue], across: [p.size * 2.6, 0, 0, t], along: [0, 0, -p.size * 2.6, 0], color: SIMD4(p.color, 1), cut: .zero))
                     let slot = brightest[0] <= brightest[1] ? 0 : 1, power = p.size * (1 - t)
                     if power > brightest[slot] {
                         brightest[slot] = power
-                        lights[1 + slot] = Light(place: SIMD4(p.position + [0, 1, 0], 5 + p.size * 3), color: SIMD4(RGB(0xFFB060) * (2.6 * power), 0))
+                        lights[1 + slot] = Light(place: SIMD4(p.position + [0, 1, 0], 5 + p.size * 3), color: SIMD4(RGB(0xFFB060) * (1.5 * min(1.6, power)), 0))
                     }
                 }
                 continue
@@ -483,7 +485,8 @@ struct FloatingWord {
         for w in floating {
             let t = w.age / 1.1
             let pop = min(1, w.age * 9) * (1 + 0.25 * max(0, 1 - w.age * 7)), fade = clamp((1 - t) * 3, 0, 1)
-            let place = w.place + [0, w.age * 1.5, 0]
+            // Words about the squad start above its counter.
+            let place = w.place + [0, w.age * 1.5 + (abs(w.place.z) < 1 ? 1.5 : 0), 0]
             // Sizes are in points on a phone; this turns them into metres at that distance.
             let size = w.size * 0.00135 * distance(place, camera.eye) * camera.tangent * pop
             let limit = camera.tangent * camera.aspect * distance(place, camera.eye) * 0.92

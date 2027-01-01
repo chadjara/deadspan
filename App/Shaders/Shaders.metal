@@ -246,7 +246,7 @@ fragment float4 deckFragment(GroundOut in [[stage_in]], constant FrameInfo &f [[
         s.color *= 1.0 - (1.0 - smoothstep(0.010, 0.024, d)) * 0.7;
     } else {
         // Concrete or tarmac.
-        if (zone == 4) { s.color *= 0.42; } else if (zone == 1) { s.color = mix(s.color, float3(0.72, 0.52, 0.34), smoothstep(0.45, 0.75, grime) * 0.6); } else { s.color *= float3(0.40, 0.42, 0.45); }
+        if (zone == 4) { s.color *= 0.42; } else if (zone == 1) { s.color = mix(s.color * float3(0.44, 0.40, 0.37), float3(0.56, 0.38, 0.22), smoothstep(0.42, 0.70, grime) * 0.55); } else { s.color *= float3(0.40, 0.42, 0.45); }
         float crack = 1.0 - smoothstep(0.0, 0.008, abs(fog2(p * 0.8 + 9.0) - 0.5));
         s.color *= 1.0 - near * crack * 0.45;
         float joint = abs(fract(p.y / 12.0) - 0.5) * 12.0;
@@ -324,7 +324,9 @@ fragment float4 depthsFragment(GroundOut in [[stage_in]], constant FrameInfo &f 
         c = f.water.rgb * (0.66 + 0.42 * h + 0.14 * k) * (f.above.rgb * 0.45 + f.sun.rgb * 0.24);
         if (zone == 2) { c += float3(1.0, 0.34, 0.06) * smoothstep(0.62, 0.72, fog2(p * 0.16 + 5.0)) * 1.3; }
     }
-    return float4(inFog(f, c, in.world), 1.0);
+    // The far edge melts into the sky, so there is no hard line.
+    c = inFog(f, c, in.world);
+    return float4(mix(c, f.skyHorizon.rgb, smoothstep(95.0, 225.0, away)), 1.0);
 }
 
 // MARK: sky

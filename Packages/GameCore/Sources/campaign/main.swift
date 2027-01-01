@@ -5,6 +5,8 @@ import GameCore
 
 struct Tally {
     var tries = 0, clears = 0, seconds: Float = 0, squad = 0, fight: Float = 0, idleWins = 0, idleTries = 0
+    /// Upgrades owned at the start of each try.
+    var owned = (squad: 0, power: 0, rate: 0, mark: 0)
 }
 
 struct Attempt {
@@ -49,6 +51,10 @@ for run in 0..<runs {
         let attempt = Attempt(world, style)
         frames += attempt.frames
         tallies[level].tries += 1
+        tallies[level].owned.squad += world.save.squad
+        tallies[level].owned.power += world.save.power
+        tallies[level].owned.rate += world.save.rate
+        tallies[level].owned.mark += world.save.marks[world.save.gun]
         tallies[level].seconds += attempt.seconds
         tallies[level].squad += world.run.bestSquad
         if attempt.won {
@@ -59,10 +65,11 @@ for run in 0..<runs {
     }
 }
 
-print("level  tries  seconds  squad  boss fight  idle wins")
+print("level  tries  seconds  squad  boss fight  idle wins   owned: squad power rate mark")
 for level in 1...levels where tallies[level].tries > 0 {
     let t = tallies[level]
-    print(String(format: "%5d  %5.1f  %7.0f  %5.0f  %10.0f  %8.0f%%", level, Double(t.tries) / Double(max(1, t.clears)), t.seconds / Float(t.tries),
-                 Double(t.squad) / Double(t.tries), t.fight / Float(max(1, t.clears)), 100 * Double(t.idleWins) / Double(max(1, t.idleTries))))
+    print(String(format: "%5d  %5.1f  %7.0f  %5.0f  %10.0f  %8.0f%%          %5d %5d %4d %4d", level, Double(t.tries) / Double(max(1, t.clears)), t.seconds / Float(t.tries),
+                 Double(t.squad) / Double(t.tries), t.fight / Float(max(1, t.clears)), 100 * Double(t.idleWins) / Double(max(1, t.idleTries)),
+                 t.owned.squad / t.tries, t.owned.power / t.tries, t.owned.rate / t.tries, t.owned.mark / t.tries))
 }
 print(String(format: "%d frames, %.4f ms each", frames, Date().timeIntervalSince(started) / Double(frames) * 1000))

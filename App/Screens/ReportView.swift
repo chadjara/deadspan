@@ -32,7 +32,7 @@ struct ReportView: View {
             Text(report.won ? "Level \(report.level) cleared" : "The line broke").font(.stencil(35)).foregroundStyle(Theme.ink)
                 .lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader).accessibilityIdentifier("report-title")
             if report.won { Stars(count: report.result.stars, size: 27).padding(.vertical, 2) }
-            Text(report.won ? "\(report.place) is yours, \(game.save.name)." : "You got \(report.progress)% of the way through \(report.place). Your next try does 10% more damage for each loss.")
+            Text(report.won ? "\(report.place) is yours, \(game.save.name)." : "You got \(report.progress)% of the way through \(report.place)." + (game.save.fails > 0 ? " Next time your squad does \(min(10, game.save.fails) * 10)% more damage." : ""))
                 .font(.plain(18)).foregroundStyle(Theme.quiet).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
@@ -47,7 +47,7 @@ struct ReportView: View {
             row("Most at once", "\(report.result.bestSquad)")
             row("Lost on this level", "\(report.result.lost)")
             row("You start the next level with", "\(game.save.startingSquad)")
-            if game.save.veterans > 0 { note("\(game.save.veterans) survivors march on with you. Keep more alive to bring more.") }
+            if game.save.veterans > 0 { note(report.won ? "\(game.save.veterans) of them came through this level with you. Keep more alive to bring more." : "\(game.save.veterans) of them are survivors of your last win.") }
             row("In the resistance altogether", game.save.resistance.formatted())
         }
     }

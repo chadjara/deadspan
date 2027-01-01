@@ -7,7 +7,7 @@ public struct Zone: Sendable {
 
     public static let all: [Zone] = [
         .init(name: "Harbor bridge", horizon: RGB(0xFDE6CB), water: RGB(0x2B9199), deck: RGB(0xD3CABC), towers: RGB(0xD5432D), sunlight: RGB(0xFFF0D6), skylight: RGB(0xC6EAEC), groundlight: RGB(0x9A8672), blocks: RGB(0x71B2B5), sun: 2.3, ambient: 1.7),
-        .init(name: "Scrap flats", horizon: RGB(0xFFF3E2), water: RGB(0xEFDCC6), deck: RGB(0xE2D6C6), towers: RGB(0xF3EFE6), sunlight: RGB(0xFFF6E4), skylight: RGB(0xDCECF6), groundlight: RGB(0xC7A98C), blocks: RGB(0xD39E82), sun: 2.6, ambient: 1.7),
+        .init(name: "Scrap flats", horizon: RGB(0xFFF3E2), water: RGB(0xD8AE80), deck: RGB(0xE2D6C6), towers: RGB(0x3E8E93), sunlight: RGB(0xFFF6E4), skylight: RGB(0xDCECF6), groundlight: RGB(0xC7A98C), blocks: RGB(0xA8693F), sun: 2.6, ambient: 1.7),
         .init(name: "Foundry row", horizon: RGB(0xFFD894), water: RGB(0x8A4A2C), deck: RGB(0xCBB4A0), towers: RGB(0x5B3A33), sunlight: RGB(0xFFDCAE), skylight: RGB(0xFFCFA4), groundlight: RGB(0x7A4A38), blocks: RGB(0xAB5A32), sun: 2.4, ambient: 1.5),
         .init(name: "Data district", horizon: RGB(0xFFC0A0), water: RGB(0x5C3A6C), deck: RGB(0xB9A5B4), towers: RGB(0x7A4A7C), sunlight: RGB(0xFFCDB4), skylight: RGB(0xE4B6D4), groundlight: RGB(0x5E4468), blocks: RGB(0x8C4E7A), sun: 2.1, ambient: 1.6),
         .init(name: "Storm grid", horizon: RGB(0x7FA9A8), water: RGB(0x1B434C), deck: RGB(0x8B979A), towers: RGB(0xC4532E), sunlight: RGB(0xD6F0F4), skylight: RGB(0xA6CCD2), groundlight: RGB(0x35474E), blocks: RGB(0x376369), sun: 1.9, ambient: 1.5, rain: true),
