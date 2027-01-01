@@ -119,7 +119,7 @@ jobs:
             echo "::group::what the app logged"
             xcrun simctl spawn "$SIMULATOR" log show --last 25m --style compact \
               --predicate 'subsystem == "com.chadjara.deadspan" OR (process BEGINSWITH "com.apple.WebKit" AND messageType >= 16)' \
-              2>/dev/null | cut -c1-260 | tail -120
+              2>/dev/null | grep -vE 'PrivateClick|IOSurfaceQuery|sandbox_enable' | cut -c1-260 | tail -120
             echo "::endgroup::"
           fi
           cd "$RESULTS"

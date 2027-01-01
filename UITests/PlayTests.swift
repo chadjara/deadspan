@@ -51,6 +51,7 @@ final class PlayTests: XCTestCase {
         sleep(2)
         app.activate()
         XCTAssertTrue(app.webViews.buttons["Keep going"].waitForExistence(timeout: 60), "The run was not paused")
+        sleep(3)  // iOS ignores touches until the app has finished coming back
         picture("3-paused")
         app.webViews.buttons["Leave this run"].tap()
         XCTAssertTrue(play.waitForExistence(timeout: 60), "Leaving the run did not go home")

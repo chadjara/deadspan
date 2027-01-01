@@ -58,6 +58,15 @@ final class GameController: NSObject {
             scripts.addUserScript(WKUserScript(source: "window.deadspanSave = \(text);",
                                                injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
+        #if DEBUG
+        // UI tests log every touch the page receives, to tell a lost tap from a broken button.
+        if ProcessInfo.processInfo.environment["DEADSPAN_UITEST"] != nil {
+            scripts.addUserScript(WKUserScript(source: """
+            for (const kind of ['pointerdown', 'pointercancel', 'click']) addEventListener(kind, event =>
+              window.webkit.messageHandlers.deadspan.postMessage({ type: 'log', text: kind + ' ' + event.target.id }), true);
+            """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        #endif
         webView.loadFileURL(folder.appending(path: "index.html"), allowingReadAccessTo: folder)
     }
 
