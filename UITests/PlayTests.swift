@@ -3,10 +3,13 @@ import XCTest
 /// Opens the real app and plays it, so a build that compiles but shows a blank screen still fails.
 @MainActor
 final class PlayTests: XCTestCase {
-    private let partWay = """
-    {"r":0,"z":4100,"fails":0,"lv":12,"coins":5200,"crew":9,"pow":16,"rate":13,"gun":6,\
-    "mk":[1,1,1,2,2,3,3],"mute":true,"t":1}
-    """
+    /// A save at level 12. "r" counts restarts and the highest wins, so this replaces what an earlier test left.
+    private var partWay: String {
+        """
+        {"r":\(Int(Date().timeIntervalSince1970)),"z":4100,"fails":0,"lv":12,"coins":5200,"crew":9,"pow":16,\
+        "rate":13,"gun":6,"mk":[1,1,1,2,2,3,3],"mute":true,"t":1}
+        """
+    }
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -59,6 +62,7 @@ final class PlayTests: XCTestCase {
         app.webViews.buttons["Guns"].tap()
         let upgrade = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mk 2'")).firstMatch
         XCTAssertTrue(upgrade.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.webViews.staticTexts["Pistol, Mk 1"].exists)
         picture("4-guns")
         upgrade.tap()
         XCTAssertTrue(app.webViews.staticTexts["Pistol, Mk 2"].waitForExistence(timeout: 10))

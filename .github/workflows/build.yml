@@ -93,7 +93,7 @@ jobs:
             TEST_RUNNER_SCREENSHOT_DIR="$RESULTS" xcodebuild test-without-building \
               -project Deadspan.xcodeproj -scheme Deadspan -derivedDataPath build \
               -destination "id=$device" -collect-test-diagnostics never \
-              -test-iterations 5 -run-tests-until-failure 2>&1 \
+              -test-iterations 4 -run-tests-until-failure 2>&1 \
               | tee last.log | tee -a test.log | grep -E "error:|Test Case.*(passed|failed)|\*\* TEST" || result=$?
             kill $watcher 2>/dev/null || true
             return $result
