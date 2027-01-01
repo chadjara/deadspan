@@ -189,11 +189,17 @@ import XCTest
         XCTAssertTrue(app.staticTexts["run-level"].waitForExistence(timeout: 30), "The next level did not start")
     }
 
+    /// The bot does not always live long enough, so its report counts too.
+    private func waitForRunOrReport(_ app: XCUIApplication) {
+        let sign = app.staticTexts.matching(NSPredicate(format: "identifier IN {'run-level', 'report-title'}")).firstMatch
+        XCTAssertTrue(sign.waitForExistence(timeout: 90), "Neither the run nor its report opened")
+    }
+
     /// Pictures of every zone and boss by day and night, for checking by eye. The squad is a little stronger, so it lives to be seen.
     func testGallery() throws {
         for (i, level) in [3, 6, 9, 12, 15, 18, 21, 24, 27, 30].enumerated() {
             let app = launch("boss", level: level, look: i % 2 == 0 ? "light" : "dark", bot: "careful", extraPower: 9, extra: ["GUNNERS_FPS": "1"])
-            XCTAssertTrue(app.staticTexts["run-level"].waitForExistence(timeout: 90))
+            waitForRunOrReport(app)
             sleep(3)
             picture("3\(i)-boss-\(level)")
             app.terminate()
@@ -201,7 +207,7 @@ import XCTest
         for (i, level) in [1, 8, 13, 17, 22, 28].enumerated() {
             for look in ["light", "dark"] {
                 let app = launch("play", level: level, look: look, bot: "careful", ahead: 30, extraPower: 5, extra: ["GUNNERS_FPS": "1"])
-                XCTAssertTrue(app.staticTexts["run-level"].waitForExistence(timeout: 90))
+                waitForRunOrReport(app)
                 sleep(3)
                 picture("4\(i)-zone-\(look)")
                 app.terminate()

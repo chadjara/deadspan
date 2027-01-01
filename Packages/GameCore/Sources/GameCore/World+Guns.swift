@@ -73,7 +73,7 @@ extension World {
             bullets[i].x += bullets[i].vx * dt
             bullets[i].z += bullets[i].vz * dt
             bullets[i].age += dt
-            if gun.trail, dice.chance(dt * 30) { glow(bullets[i].x, 1, bullets[i].z + 0.4, size: 0.12, life: 0.3, color: Paint.smoke, rise: 0.6) }
+            if gun.trail, dice.chance(dt * 7) { smoke(bullets[i].x, 1, bullets[i].z + 0.4) }
 
             var isDone = bullets[i].age > bullets[i].life || abs(bullets[i].x) > 5.4
             if !isDone { isDone = hitsProp(i, gun, from: from) }

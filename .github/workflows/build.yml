@@ -142,24 +142,25 @@ jobs:
           play
       - name: Record two short clips
         if: ${{ always() && matrix.name == 'picture gallery' }}
-        timeout-minutes: 8
+        timeout-minutes: 12
         run: |
+          which ffmpeg || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg
           xcrun simctl install "$SIMULATOR" build/Build/Products/Debug-iphonesimulator/Gunners.app
-          record() {  # name, screen, level, gun, seconds ahead, look, seconds to record
+          record() {  # name, screen, level, gun, seconds ahead, look, seconds to record, power, seconds to wait
             stars=$(python3 -c "print(','.join(['3'] * ($3 - 1)))")
             marks=$(python3 -c "print(','.join(['3' if i == $4 else '1' for i in range(15)]))")
-            export SIMCTL_CHILD_GUNNERS_SAVE="{\"name\":\"Alex\",\"level\":$3,\"scrap\":900,\"droids\":9000,\"fails\":0,\"squad\":17,\"power\":$(($3 + 14)),\"rate\":$3,\"gun\":$4,\"marks\":[$marks],\"stars\":[$stars],\"resistance\":900,\"veterans\":9,\"chapterSeen\":6}"
+            export SIMCTL_CHILD_GUNNERS_SAVE="{\"name\":\"Alex\",\"level\":$3,\"scrap\":900,\"droids\":9000,\"fails\":0,\"squad\":17,\"power\":$8,\"rate\":$3,\"gun\":$4,\"marks\":[$marks],\"stars\":[$stars],\"resistance\":900,\"veterans\":9,\"chapterSeen\":6}"
             export SIMCTL_CHILD_GUNNERS_SCREEN=$2 SIMCTL_CHILD_GUNNERS_AHEAD=$5 SIMCTL_CHILD_GUNNERS_LOOK=$6 SIMCTL_CHILD_GUNNERS_BOT=careful SIMCTL_CHILD_GUNNERS_QUIET=1 SIMCTL_CHILD_GUNNERS_FOLDER=clip
             xcrun simctl launch --terminate-running-process "$SIMULATOR" com.chadjara.gunners
-            sleep 6
+            sleep "$9"
             xcrun simctl io "$SIMULATOR" recordVideo --codec h264 --force "$RESULTS/$1.mov" & recorder=$!
             sleep "$7"
             kill -INT $recorder; wait $recorder || true
-            avconvert --preset PresetMediumQuality --source "$RESULTS/$1.mov" --output "$RESULTS/$1.mp4" --replace || cp "$RESULTS/$1.mov" "$RESULTS/$1.mp4"
+            ffmpeg -y -loglevel error -i "$RESULTS/$1.mov" -vf "fps=60,scale=540:-2" -c:v libx264 -crf 25 -preset slow -pix_fmt yuv420p -movflags +faststart "$RESULTS/$1.mp4"
             ls -la "$RESULTS/$1".m*
           }
-          record clip-level play 17 8 12 light 20
-          record clip-boss boss 30 12 0 dark 18
+          record clip-level play 17 8 12 dark 22 27 5
+          record clip-boss boss 30 12 0 light 24 37 2
       # Pictures go into the log as text. Logs are free, while files uploaded as
       # artifacts count toward a storage allowance that can be billed.
       - name: Show results and screenshots
