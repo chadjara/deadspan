@@ -9,7 +9,7 @@
 <style>
 :root{--sign:#0d4f9e;--deep:#0a3a76;--ink:#0f1f2b;--orange:#ff6a13;--warn:#ffcb1f;--red:#c8281e;--st:max(10px,env(safe-area-inset-top,0px));--sb:max(12px,env(safe-area-inset-bottom,0px));--sl:max(14px,env(safe-area-inset-left,0px));--sr:max(14px,env(safe-area-inset-right,0px))}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#1f8fa3;color:#fff;color-scheme:only light;font:600 16px/1.35 Overpass,"Arial Narrow",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;margin:0;touch-action:none;overflow:hidden;overscroll-behavior:none;background:#1f8fa3;color:#fff;color-scheme:only light;font:600 16px/1.35 Overpass,"Arial Narrow",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:800 16px/1.1 Overpass,Arial,sans-serif;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -784,7 +784,8 @@ cv.addEventListener('pointerdown',e=>{if(st!=='play')return;audio();drag={id:e.p
 cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const w=2*tanV*cam.aspect*17.2;tx+=(e.clientX-drag.x)/vw*w*1.25;drag.x=e.clientX;$('hint').hidden=true});
 for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{if(drag&&e.pointerId===drag.id)drag=null});
 const held={};addEventListener('keydown',e=>{held[e.key]=1;if(pick&&/^[123]$/.test(e.key)){choose(+e.key-1);return}if((e.key==='Escape'||e.key==='p')&&st==='play')pause(true);if(/^Arrow/.test(e.key)&&st==='play'){e.preventDefault();$('hint').hidden=true}if((e.key==='Enter'||e.key===' ')&&st==='home'&&$('armory').hidden&&document.activeElement===document.body)$('play').click()});addEventListener('keyup',e=>held[e.key]=0);
-document.addEventListener('touchmove',e=>{if(!e.target.closest?.('#guns'))e.preventDefault()},{passive:false});
+// Scrolling is turned off in the CSS (touch-action). Blocking touchmove here instead would make iOS drop taps
+// whenever a finger shifts a little.
 let paused=false;function pause(p){paused=p;$('paused').hidden=!p}
 $('pz').onclick=()=>{if(st==='play')pause(true)};$('res').onclick=()=>{audio();pause(false)};$('quit').onclick=()=>{pause(false);S.coins+=Math.round(run.coins);save();goHome()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(st==='play')pause(true)}else wake()});
