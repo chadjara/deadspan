@@ -5,6 +5,8 @@ right signs, and hold the bridge against droids that start as tin cans and end a
 
 *Gunners is a working title.*
 
+![The menu, a level, the final boss and the report after a level](docs/screens.jpg)
+
 - A 30-level campaign in six chapters, one for each generation of droids, then endless mode
 - Ten bosses, one every third level, each with its own attack
 - 15 guns with five marks each, three squad upgrades and 14 perks
