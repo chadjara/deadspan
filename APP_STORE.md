@@ -11,7 +11,8 @@ Store Connect, where names must be unique. To rename the app, change three thing
 - `INFOPLIST_KEY_CFBundleDisplayName` and `PRODUCT_BUNDLE_IDENTIFIER` in the Xcode project
 - the title in `App/Screens/MenuView.swift`
 
-The bundle ID cannot change after the first upload.
+The bundle ID cannot change after the first upload, but players never see it. A neutral one lets you
+test now and settle the name later.
 
 ## 2. Set up the app with Apple
 
@@ -36,8 +37,8 @@ Never put these in a file here: the repository is public.
 
 ## 4. Upload
 
-Open the Actions tab, choose TestFlight, and press Run workflow. It runs only when started by hand,
-and only from the `main` branch.
+Open the Actions tab, choose TestFlight, press Run workflow, and pick the `native` branch to try this
+game without touching `main`. It runs only when started by hand, and only from those two branches.
 
 ## 5. Before review
 

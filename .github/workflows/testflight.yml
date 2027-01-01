@@ -17,7 +17,7 @@ jobs:
   upload:
     name: Archive and upload
     # Free on public repositories. Skipped if the repository is ever made private.
-    if: ${{ github.event.repository.private == false && github.ref == 'refs/heads/main' }}
+    if: ${{ github.event.repository.private == false && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/native') }}
     runs-on: macos-26
     timeout-minutes: 45
     steps:
