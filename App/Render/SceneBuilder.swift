@@ -185,7 +185,7 @@ struct FloatingWord {
             }
         }
         each(24, from: 10, to: -120) { _, z in
-            for side: Float in [-1, 1] where broken?.side != side { add(lamppost, [side * 4.72, 0, z], yaw: side > 0 ? 0 : .pi) }
+            for side: Float in [-1, 1] where broken?.side != side { add(lamppost, [side * 5.25, 0, z], yaw: side > 0 ? 0 : .pi) }
         }
         each(72, from: 30, to: -230) { _, z in add(tower, [0, 0, z], tint: mood.towers) }
         // What stands beyond the bridge.
@@ -193,10 +193,12 @@ struct FloatingWord {
             for side in [-1, 1] {
                 let h = abs((i &* 7919 &+ side &* 104_729) % 97), k = abs((i &* 31 &+ side &* 17) % 3)
                 let x = Float(side) * (17 + Float(h % 23)), size = 0.9 + Float(h % 7) * 0.09
-                let tone = 0.82 + Float(h % 5) * 0.07
-                add(scenes[zone][k], [x, -14, z + Float(h % 9)], size: size, yaw: Float(side) * -0.5 + Float(h % 11) * 0.08, tint: mood.blocks * tone)
+                // Neighbours differ a little in colour, and windows are dim by day.
+                let hues: [RGB] = [[1, 1, 1], [1.28, 1.02, 0.78], [0.80, 0.96, 1.16], [1.1, 1.1, 1.06]]
+                let tone = hues[h % 4] * (0.80 + Float(h % 5) * 0.08), dim: Float = -0.72 * (1 - mood.night)
+                add(scenes[zone][k], [x, -14, z + Float(h % 9)], size: size, yaw: Float(side) * -0.5 + Float(h % 11) * 0.08, tint: mood.blocks * tone, flash: zone == 3 || zone == 5 ? 0 : dim)
                 // A second row, further out.
-                if h % 2 == 0 { add(scenes[zone][(k + 1) % 3], [x + Float(side) * 26, -14, z - 7], size: size * 1.35, yaw: Float(h % 13) * 0.3, tint: mood.blocks * tone * 0.92) }
+                if h % 2 == 0 { add(scenes[zone][(k + 1) % 3], [x + Float(side) * 26, -14, z - 7], size: size * 1.35, yaw: Float(h % 13) * 0.3, tint: mood.blocks * tone * 0.92, flash: zone == 3 || zone == 5 ? 0 : dim) }
             }
         }
     }
@@ -329,11 +331,11 @@ struct FloatingWord {
                 }
                 let s = p.size, bump = 1 + p.flash * 0.03
                 add(sign, [p.x, 0, p.z], size: s, tint: hue)
-                signs.append(Panel(middle: [p.x, 1.61 * s, p.z, PanelKind.sign.rawValue], across: [1.74 * s, 0, 0, p.flash], along: SIMD4(up * 0.74 * s, 0), color: SIMD4(hue, 0.62 * s), cut: .zero))
-                let centre = SIMD3<Float>(p.x, (small == nil ? 1.61 : 1.78) * s, p.z + 0.09)
-                letters.layOut(text, at: centre + [0.035, -0.035, -0.02], right: right, up: up, size: (small == nil ? 0.80 : 0.58) * s * bump, color: [0, 0.02, 0.03, 0.55], into: &signs)
-                letters.layOut(text, at: centre, right: right, up: up, size: (small == nil ? 0.80 : 0.58) * s * bump, color: [1, 1, 1, 1], glow: 0.5, into: &signs)
-                if let small { letters.layOut(small, at: [p.x, 1.14 * s, p.z + 0.09], right: right, up: up, size: 0.24 * s, color: [1, 1, 1, 1], glow: 0.3, into: &signs) }
+                signs.append(Panel(middle: [p.x, 1.61 * s, p.z, PanelKind.sign.rawValue], across: [1.74 * s, 0, 0, p.flash], along: SIMD4(up * 0.74 * s, 0), color: SIMD4(hue, 0.90 * s), cut: .zero))
+                let centre = SIMD3<Float>(p.x, (small == nil ? 1.61 : 1.80) * s, p.z + 0.09)
+                letters.layOut(text, at: centre + [0.035, -0.035, -0.02], right: right, up: up, size: (small == nil ? 0.96 : 0.66) * s * bump, color: [0, 0.02, 0.03, 0.55], into: &signs)
+                letters.layOut(text, at: centre, right: right, up: up, size: (small == nil ? 0.96 : 0.66) * s * bump, color: [1, 1, 1, 1], glow: 0.5, into: &signs)
+                if let small { letters.layOut(small, at: [p.x, 1.12 * s, p.z + 0.09], right: right, up: up, size: 0.27 * s, color: [1, 1, 1, 1], glow: 0.3, into: &signs) }
             case let .gunCrate(index):
                 add(crate, [p.x, 0, p.z], tint: Self.boost, flash: p.flash * 0.5)
                 // The gun inside turns slowly above its crate.
@@ -374,7 +376,7 @@ struct FloatingWord {
 
     private func bar(_ p: Prop, _ height: Float, hue: RGB = RGB(0xFFFFFF)) {
         guard p.topHealth > 0, p.z < 2 else { return }
-        signs.append(Panel(middle: [p.x, height, p.z, PanelKind.bar.rawValue], across: [0.85, 0, 0, clamp(p.health / p.topHealth, 0, 1)], along: [0, 0.10, -0.02, 0], color: SIMD4(hue, 1), cut: .zero))
+        signs.append(Panel(middle: [p.x, height, p.z, PanelKind.bar.rawValue], across: [0.85, 0, 0, clamp(p.health / p.topHealth, 0, 1)], along: [0, 0.15, -0.02, 0], color: SIMD4(hue, 1), cut: .zero))
     }
 
     // MARK: Danger
@@ -436,7 +438,7 @@ struct FloatingWord {
                 streaks.append(Streak(from: SIMD4(p - d * gun.length * 1.8, gun.width * 0.6), to: SIMD4(p, 1), color: SIMD4(gun.color, 0.7)))
                 continue
             }
-            streaks.append(Streak(from: SIMD4(p - d * min(gun.length, b.age * 60 + 0.15), gun.width * 0.8), to: SIMD4(p, 0.9), color: SIMD4(gun.color, 0.95)))
+            streaks.append(Streak(from: SIMD4(p - d * min(gun.length * 1.25, b.age * 60 + 0.15), max(0.055, gun.width)), to: SIMD4(p, 0.75), color: SIMD4(gun.color, 0.95)))
         }
         for b in world.bolts {
             let p = SIMD3<Float>(b.x, 1, b.z), d = normalize(SIMD3<Float>(b.vx, 0, b.vz))

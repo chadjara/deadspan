@@ -66,7 +66,8 @@ static float3 lampLight(constant FrameInfo &f, float3 p, float3 n) {
 static float3 inFog(constant FrameInfo &f, float3 c, float3 p) {
     float3 d = p - f.eye.xyz;
     float l = length(d);
-    float amount = 1.0 - exp(-pow(l * f.skyGround.w, 1.6));
+    // The air is clear around the squad, so droids stay sharp while they matter.
+    float amount = 1.0 - exp(-pow(max(l - 26.0, 0.0) * f.skyGround.w, 1.5));
     float near = pow(saturate(dot(d / l, f.toSun.xyz)), 8.0);
     return mix(c, f.skyHorizon.rgb + f.sun.rgb * f.sun.w * near * 0.15, amount);
 }
@@ -151,8 +152,10 @@ fragment float4 modelFragment(ModelOut in [[stage_in]], constant FrameInfo &f [[
     c += (s.color * (1.0 - s.metal * 0.6)) * lampLight(f, in.world, n) * 0.4;
     // A thin bright edge keeps shapes readable in a crowd.
     c += pow(1.0 - saturate(dot(n, v)), 4.0) * 0.30 * f.skyHorizon.rgb * (0.4 + 0.6 * n.y);
-    c += s.color * s.glow * (2.4 + 1.4 * f.toSun.w);
-    c += float3(1.0, 0.86, 0.66) * in.surface.w * in.surface.w * 1.5;
+    // A flash below zero dims windows by day.
+    c += s.color * s.glow * (2.4 + 1.4 * f.toSun.w) * (1.0 + min(in.surface.w, 0.0h));
+    float flash = max(float(in.surface.w), 0.0);
+    c += float3(1.0, 0.86, 0.66) * flash * flash * 1.5;
     if (in.wear.y > 0.0) { c += float3(1.0, 0.36, 0.06) * 3.0 * smoothstep(0.10, 0.0, noise2(in.local.xy * 9.0 + in.local.z * 7.0) - in.wear.y); }
     return float4(inFog(f, c, in.world), 1.0);
 }
@@ -243,7 +246,7 @@ fragment float4 deckFragment(GroundOut in [[stage_in]], constant FrameInfo &f [[
         s.color *= 1.0 - (1.0 - smoothstep(0.010, 0.024, d)) * 0.7;
     } else {
         // Concrete or tarmac.
-        if (zone == 4) { s.color *= 0.42; } else if (zone == 1) { s.color = mix(s.color, float3(0.72, 0.52, 0.34), smoothstep(0.45, 0.75, grime) * 0.6); } else { s.color *= 0.74; }
+        if (zone == 4) { s.color *= 0.42; } else if (zone == 1) { s.color = mix(s.color, float3(0.72, 0.52, 0.34), smoothstep(0.45, 0.75, grime) * 0.6); } else { s.color *= float3(0.40, 0.42, 0.45); }
         float crack = 1.0 - smoothstep(0.0, 0.008, abs(fog2(p * 0.8 + 9.0) - 0.5));
         s.color *= 1.0 - near * crack * 0.45;
         float joint = abs(fract(p.y / 12.0) - 0.5) * 12.0;
@@ -383,8 +386,9 @@ vertex StreakOut streakVertex(uint v [[vertex_id]], uint n [[instance_id]], cons
 fragment float4 streakFragment(StreakOut in [[stage_in]]) {
     float x = abs(in.at.x), core = 1.0 - smoothstep(0.25, 0.55, x), halo = exp(-x * x * 2.4);
     float along = mix(1.0, in.at.y * in.at.y, float(in.fade));
-    float3 c = float3(in.color.rgb) * (halo * 1.5 + core * 2.2) + core * 1.6;
-    return float4(c * along * float(in.color.a), 0.0);
+    float3 c = float3(in.color.rgb) * (halo * 1.3 + core * 2.6) + core * 1.1;
+    // Part of it covers what is behind, so shots also show up against a bright road.
+    return float4(c, halo * 0.35 + core * 0.55) * along * float(in.color.a);
 }
 
 struct SpotOut {
@@ -502,8 +506,8 @@ fragment float4 panelFragment(PanelOut in [[stage_in]], constant FrameInfo &f [[
         float2 d = in.size - abs(p);
         float border = 1.0 - smoothstep(0.02, 0.05, min(d.x, d.y));
         float shine = smoothstep(0.985, 1.0, sin(p.x * 0.8 + p.y * 1.6 - time * 1.7));
-        float a = c.a * (0.72 + 0.1 * in.at.y) + border * 0.5;
-        float3 rgb = c.rgb * (line + border * 1.6 + shine * 0.5 + in.numbers.y * 1.4);
+        float a = c.a * (0.90 + 0.1 * in.at.y) + border * 0.5;
+        float3 rgb = c.rgb * (line * (0.72 + 0.14 * in.at.y) + border * 1.6 + shine * 0.5 + in.numbers.y * 1.2);
         return float4(rgb * a, saturate(a));
     }
     if (kind == 5) {

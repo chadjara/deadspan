@@ -3,7 +3,7 @@ import simd
 
 /// The light of a place, by day or by night.
 struct Mood {
-    enum Weather: Float { case rain = 0, embers = 1, dust = 2 }
+    enum Weather: Float { case rain = 0, embers = 1 }
 
     var top, horizon, ground, sun, above, below, deck, water, towers, blocks: RGB
     var toSun: SIMD3<Float>
@@ -11,20 +11,20 @@ struct Mood {
     var clouds: Float
     var night: Float
     var wet: Float
-    var weather: Weather
+    var weather: Weather?
     var bloom: Float
 
     private struct Day {
-        var top: UInt32, horizon: UInt32, ground: UInt32, sun: UInt32, power: Float, clouds: Float, toSun: SIMD3<Float>, weather: Weather, haze: Float
+        var top: UInt32, horizon: UInt32, ground: UInt32, sun: UInt32, power: Float, clouds: Float, toSun: SIMD3<Float>, weather: Weather?, haze: Float
     }
 
     private static let days: [Day] = [
-        Day(top: 0x2F7FC4, horizon: 0xDCE8E4, ground: 0x8C9A94, sun: 0xFFEBCB, power: 3.3, clouds: 0.45, toSun: [-0.50, 0.66, 0.46], weather: .dust, haze: 0.0078),
-        Day(top: 0x5FA6CF, horizon: 0xF6E6CC, ground: 0xC9A37C, sun: 0xFFF0D4, power: 3.6, clouds: 0.15, toSun: [0.52, 0.72, 0.40], weather: .dust, haze: 0.0088),
-        Day(top: 0x8A4A3A, horizon: 0xF2AE68, ground: 0x6A3A28, sun: 0xFFC488, power: 3.2, clouds: 0.75, toSun: [-0.62, 0.50, 0.50], weather: .embers, haze: 0.0098),
-        Day(top: 0x2A1B54, horizon: 0xE48AA2, ground: 0x3A2448, sun: 0xFFA890, power: 2.7, clouds: 0.50, toSun: [0.60, 0.46, 0.52], weather: .dust, haze: 0.0085),
-        Day(top: 0x2C4A54, horizon: 0x8FB0B0, ground: 0x2A3C40, sun: 0xD4EAEE, power: 2.0, clouds: 1.00, toSun: [-0.40, 0.78, 0.40], weather: .rain, haze: 0.0105),
-        Day(top: 0x2A0A14, horizon: 0xD8502E, ground: 0x2A0A0C, sun: 0xFFA27A, power: 2.6, clouds: 0.80, toSun: [0.50, 0.58, 0.56], weather: .embers, haze: 0.0092)
+        Day(top: 0x2F7FC4, horizon: 0xBFDDEA, ground: 0x7E939A, sun: 0xFFEBCB, power: 3.3, clouds: 0.45, toSun: [-0.50, 0.66, 0.46], weather: nil, haze: 0.0072),
+        Day(top: 0x5FA6CF, horizon: 0xF6E6CC, ground: 0xC9A37C, sun: 0xFFF0D4, power: 3.6, clouds: 0.15, toSun: [0.52, 0.72, 0.40], weather: nil, haze: 0.0078),
+        Day(top: 0x8A4A3A, horizon: 0xF2AE68, ground: 0x6A3A28, sun: 0xFFC488, power: 3.2, clouds: 0.75, toSun: [-0.62, 0.50, 0.50], weather: .embers, haze: 0.0088),
+        Day(top: 0x2A1B54, horizon: 0xE48AA2, ground: 0x3A2448, sun: 0xFFA890, power: 2.7, clouds: 0.50, toSun: [0.60, 0.46, 0.52], weather: nil, haze: 0.0080),
+        Day(top: 0x2C4A54, horizon: 0x8FB0B0, ground: 0x2A3C40, sun: 0xD4EAEE, power: 2.0, clouds: 1.00, toSun: [-0.40, 0.78, 0.40], weather: .rain, haze: 0.0100),
+        Day(top: 0x2A0A14, horizon: 0xD8502E, ground: 0x2A0A0C, sun: 0xFFA27A, power: 2.6, clouds: 0.80, toSun: [0.50, 0.58, 0.56], weather: .embers, haze: 0.0088)
     ]
 
     init(zone index: Int, dark: Bool) {

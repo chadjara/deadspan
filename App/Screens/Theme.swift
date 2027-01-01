@@ -12,6 +12,7 @@ enum Theme {
     static let onAccent = Color(hex: 0x1F1003)
     static let good = adaptive(light: 0x0B6E5E, dark: 0x3FE0B8)
     static let bad = adaptive(light: 0xB02A18, dark: 0xFF8068)
+    static let star = adaptive(light: 0xE8930C, dark: 0xFFC14D)
     static let scrap = adaptive(light: 0x8A5200, dark: 0xFFC14D)
 
     private static func adaptive(light: Int, dark: Int) -> Color {
@@ -115,7 +116,7 @@ struct ScrapLabel: View {
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: "hexagon.fill").font(.system(size: size * 0.72))
-            Text(amount, format: .number.notation(.compactName)).font(.heavy(size, .headline)).monospacedDigit()
+            Text(amount.short).font(.heavy(size, .headline)).monospacedDigit()
         }
         .foregroundStyle(color)
         .lineLimit(1)
@@ -134,7 +135,7 @@ struct Stars: View {
         HStack(spacing: size * 0.16) {
             ForEach(0..<3, id: \.self) { i in
                 Image(systemName: i < count ? "star.fill" : "star").font(.system(size: size, weight: .bold))
-                    .foregroundStyle(i < count ? Theme.scrap : Theme.quiet.opacity(0.6))
+                    .foregroundStyle(i < count ? Theme.star : Theme.quiet.opacity(0.6))
             }
         }
         .accessibilityElement(children: .ignore)
@@ -180,4 +181,9 @@ struct Page<Content: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.page.opacity(0.965).ignoresSafeArea())
     }
+}
+
+extension Int {
+    /// Every digit up to 99,999, then a short form such as 123K.
+    var short: String { self < 100_000 ? formatted() : formatted(.number.notation(.compactName)) }
 }

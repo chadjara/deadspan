@@ -54,7 +54,7 @@ struct ReportView: View {
 
     private func newGun(_ gun: Int) -> some View {
         HStack(spacing: 14) {
-            Portrait(name: "gun-\(gun)").frame(width: 130, height: 64)
+            Portrait(name: "gun-\(gun)").frame(width: 136, height: 64)
             VStack(alignment: .leading, spacing: 1) {
                 Text("New gun").font(.plain(17)).foregroundStyle(Theme.onAccent.opacity(0.85))
                 Text(Gun.all[gun].name).font(.heavy(25, .title3)).foregroundStyle(Theme.onAccent).lineLimit(1).minimumScaleFactor(0.7)
@@ -76,7 +76,7 @@ struct ReportView: View {
                 }
             }
             row("Guns unlocked", "\(save.gunsUnlocked) of \(Gun.all.count)")
-            row("Squad damage each second", save.firepower(gun: save.gun, gunners: save.startingSquad).formatted(.number.notation(.compactName)))
+            row("Squad damage each second", save.firepower(gun: save.gun, gunners: save.startingSquad).short)
             row("Damage bonus", "+\(save.damagePercent)%")
             row("Fire rate bonus", "+\(save.ratePercent)%")
             Text("Spend your scrap").font(.heavy(19, .headline)).foregroundStyle(Theme.ink).padding(.top, 4)

@@ -259,6 +259,9 @@ import SwiftUI
         clock += dt
         frameTimes.add(dt)
         if fade > 0 { fade = max(0, fade - dt * 3.2) }
+        #if DEBUG
+        if let perk = offer?.first, bot != nil { choose(perk) }
+        #endif
         let isStill = screen == .playing ? isPaused || offer != nil : false
         if !isStill {
             #if DEBUG

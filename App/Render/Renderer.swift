@@ -94,8 +94,8 @@ import simd
                 sky: pipeline("fullVertex", "skyFragment", hdr, samples: n, depth: true),
                 skyMap: pipeline("fullVertex", "skyMapFragment", .rgba16Float),
                 spot: pipeline("spotVertex", "spotFragment", hdr, samples: n, depth: true, mix: .over),
-                streak: pipeline("streakVertex", "streakFragment", hdr, samples: n, depth: true, mix: .add),
-                weather: pipeline("weatherVertex", "streakFragment", hdr, samples: n, depth: true, mix: .add),
+                streak: pipeline("streakVertex", "streakFragment", hdr, samples: n, depth: true, mix: .over),
+                weather: pipeline("weatherVertex", "streakFragment", hdr, samples: n, depth: true, mix: .over),
                 panel: pipeline("panelVertex", "panelFragment", hdr, samples: n, depth: true, mix: .over),
                 overlay: pipeline("panelVertex", "panelFragment", Self.output, mix: .over),
                 shrink: pipeline("fullVertex", "shrinkFragment", hdr),
@@ -266,10 +266,12 @@ import simd
                 e.setVertexBuffer(store.streaks, offset: 0, index: 0)
                 e.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: streaks)
             }
-            e.setRenderPipelineState(pipelines.weather)
-            var weather = SIMD4(mood.weather.rawValue, 0, 0, mood.weather == .dust ? 0.3 : 0.9)
-            e.setVertexBytes(&weather, length: MemoryLayout<SIMD4<Float>>.size, index: 0)
-            e.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: mood.weather == .rain ? 420 : mood.weather == .embers ? 150 : 70)
+            if let weather = mood.weather {
+                e.setRenderPipelineState(pipelines.weather)
+                var kind = SIMD4(weather.rawValue, 0, 0, 0.9)
+                e.setVertexBytes(&kind, length: MemoryLayout<SIMD4<Float>>.size, index: 0)
+                e.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: weather == .rain ? 420 : 130)
+            }
             e.endEncoding()
         }
 

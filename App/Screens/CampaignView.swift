@@ -65,14 +65,14 @@ private struct LevelButton: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 3) {
+            VStack(spacing: 0) {
                 if state == .locked {
-                    Image(systemName: "lock.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.quiet).frame(height: 25)
+                    Image(systemName: "lock.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.quiet).frame(height: 35)
                 } else {
-                    Text("\(level)").font(.heavy(22, .headline)).foregroundStyle(state == .next ? Theme.onAccent : Theme.ink).frame(height: 25)
+                    Text("\(level)").font(.heavy(22, .headline)).foregroundStyle(state == .next ? Theme.onAccent : Theme.ink).frame(height: 35)
                 }
-                if state == .cleared { Stars(count: stars, size: 9.5) } else {
-                    Text(state == .next ? "Play" : "\(level)").font(.heavy(14, .caption)).foregroundStyle(state == .next ? Theme.onAccent : Theme.quiet).frame(height: 12)
+                if state == .cleared { Stars(count: stars, size: 9.5).frame(height: 20) } else {
+                    Text(state == .next ? "Play" : "\(level)").font(.heavy(14, .caption)).foregroundStyle(state == .next ? Theme.onAccent : Theme.quiet).frame(height: 20)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 56)

@@ -152,7 +152,8 @@ import XCTest
         let name = app.textFields["name"]
         XCTAssertTrue(name.waitForExistence(timeout: 20))
         XCTAssertEqual(name.value as? String, "Sam")
-        name.tap()
+        // Tap at the end of the name, so typing adds to it.
+        name.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
         name.typeText("my\n")
         app.buttons["Back"].tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Sammy'")).firstMatch.waitForExistence(timeout: 20), "The new name is not on the menu")
