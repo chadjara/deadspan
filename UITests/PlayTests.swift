@@ -57,6 +57,25 @@ final class PlayTests: XCTestCase {
         XCTAssertTrue(play.waitForExistence(timeout: 60), "Leaving the run did not go home")
     }
 
+    func testLeavingAndComingBack() {
+        let app = launch(save: partWay)
+        let play = app.webViews.buttons["Play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 90))
+        play.tap()
+        sleep(3)
+        for round in 1...5 {
+            XCUIDevice.shared.press(.home)
+            sleep(2)
+            XCTAssertNotEqual(app.state, .notRunning, "The app stopped when it was left, round \(round)")
+            app.activate()
+            let resume = app.webViews.buttons["Keep going"]
+            XCTAssertTrue(resume.waitForExistence(timeout: 60), "The run was not paused, round \(round)")
+            sleep(3)
+            resume.tap()
+            sleep(2)
+        }
+    }
+
     func testTheSaveSurvivesARestart() {
         var app = launch(save: partWay)
         XCTAssertTrue(app.webViews.buttons["Play"].waitForExistence(timeout: 90))
