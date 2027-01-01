@@ -2,7 +2,7 @@ name: Build and test
 
 on:
   push:
-    branches: [main]
+    branches: [main, native]
     paths-ignore: ["**/*.md", "docs/**"]
   pull_request:
   workflow_dispatch:
@@ -19,6 +19,17 @@ concurrency:
 # repository these jobs are skipped, so they can never use paid Mac minutes.
 # Keep them on standard runners: larger ones are billed even when public.
 jobs:
+  rules:
+    name: Rules and sounds
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: swift test --package-path Packages/GameCore
+
   release:
     name: Release build
     if: ${{ github.event.repository.private == false }}
@@ -28,16 +39,18 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
+      - name: Get Apple's shader compiler if it is missing
+        run: xcrun metal --version 2>/dev/null || xcodebuild -downloadComponent MetalToolchain
       - name: Build for real devices, without signing
         run: |
           set -o pipefail
-          xcodebuild build -project Deadspan.xcodeproj -scheme Deadspan -configuration Release \
+          xcodebuild build -project Gunners.xcodeproj -scheme Gunners -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath release CODE_SIGNING_ALLOWED=NO 2>&1 \
             | tee release.log | grep -E 'error:|warning:|BUILD' || { tail -40 release.log; exit 1; }
       - name: Check what is inside the app
         run: |
-          app=release/Build/Products/Release-iphoneos/Deadspan.app
-          for file in web/index.html web/fonts.css web/vendor/three.min.js PrivacyInfo.xcprivacy Assets.car; do
+          app=release/Build/Products/Release-iphoneos/Gunners.app
+          for file in models.bin default.metallib gun-0.png boss-9.png generation-5.png SairaCondensed-ExtraBold.ttf PrivacyInfo.xcprivacy Assets.car; do
             test -f "$app/$file" || { echo "::error::$file is missing from the app"; exit 1; }
           done
           du -sh "$app"
@@ -47,40 +60,62 @@ jobs:
         run: grep -E 'error:' release.log | sort -u | head -20 | sed "s|$PWD/||;s/^/::error::/"
 
   play:
-    name: Play on ${{ matrix.device }}
+    name: Play on ${{ matrix.name }}
     if: ${{ github.event.repository.private == false }}
     strategy:
       fail-fast: false
       matrix:
-        device: [iPhone, iPad]
+        include:
+          - name: iPhone
+            type: iPhone-17-Pro-Max
+            tests: -skip-testing:UITests/GunnersTests/testGallery
+          - name: small iPhone
+            type: iPhone-SE-3rd-generation
+            tests: -skip-testing:UITests/GunnersTests/testGallery
+          - name: iPad
+            type: iPad
+            tests: -skip-testing:UITests/GunnersTests/testGallery
+          - name: picture gallery
+            type: iPhone-17
+            tests: -only-testing:UITests/GunnersTests/testGallery
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       RESULTS: ${{ github.workspace }}/results
-      DEVICE: ${{ matrix.device }}
+      DEVICE: ${{ matrix.type }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
+      - name: Get Apple's shader compiler if it is missing
+        run: xcrun metal --version 2>/dev/null || xcodebuild -downloadComponent MetalToolchain
       - name: Build the app and its tests
         run: |
           mkdir -p "$RESULTS"
           set -o pipefail
-          xcodebuild build-for-testing -project Deadspan.xcodeproj -scheme Deadspan \
+          xcodebuild build-for-testing -project Gunners.xcodeproj -scheme Gunners \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
             ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO 2>&1 \
             | tee build.log | grep -E 'error:|warning:|BUILD' || { tail -40 build.log; exit 1; }
       - name: Play the game in the simulator
-        timeout-minutes: 32
+        timeout-minutes: 45
         run: |
-          device=$(xcrun simctl list devices available --json | python3 -c "
-          import json, sys
-          found = [(runtime, device) for runtime, devices in json.load(sys.stdin)['devices'].items()
-                   if 'iOS' in runtime for device in devices if sys.argv[1] in device['name']]
-          newest = max(found, key=lambda item: [int(n) for n in item[0].split('iOS-')[1].split('-')])[0]
-          device = next(d for r, d in found if r == newest)
-          print(device['name'], newest, file=sys.stderr)
-          print(device['udid'])" "$DEVICE")
+          # Make a fresh simulator of the wanted type with the newest iOS.
+          device=$(python3 - "$DEVICE" <<'PY'
+          import json, subprocess, sys
+          def simctl(*words): return subprocess.run(["xcrun", "simctl", *words], check=True, capture_output=True, text=True).stdout
+          runtimes = [r for r in json.loads(simctl("list", "runtimes", "--json"))["runtimes"] if r["isAvailable"] and "iOS" in r["identifier"]]
+          newest = max(runtimes, key=lambda r: [int(n) for n in r["version"].split(".")])
+          types = [t["identifier"] for t in json.loads(simctl("list", "devicetypes", "--json"))["devicetypes"]]
+          wanted = [t for t in types if t.endswith("." + sys.argv[1])] or [t for t in types if "." + sys.argv[1] + "-Pro" in t]
+          for kind in reversed(wanted):
+              made = subprocess.run(["xcrun", "simctl", "create", "Tester", kind, newest["identifier"]], capture_output=True, text=True)
+              if made.returncode == 0:
+                  print(kind, newest["version"], file=sys.stderr)
+                  print(made.stdout.strip())
+                  break
+          PY
+          )
           echo "SIMULATOR=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device"
@@ -91,8 +126,8 @@ jobs:
               > /dev/null 2>&1 &
             local watcher=$! result=0
             TEST_RUNNER_SCREENSHOT_DIR="$RESULTS" xcodebuild test-without-building \
-              -project Deadspan.xcodeproj -scheme Deadspan -derivedDataPath build \
-              -destination "id=$device" -collect-test-diagnostics never \
+              -project Gunners.xcodeproj -scheme Gunners -derivedDataPath build \
+              -destination "id=$device" -collect-test-diagnostics never ${{ matrix.tests }} \
               2>&1 \
               | tee last.log | tee -a test.log | grep -E "error:|Test Case.*(passed|failed)|\*\* TEST" || result=$?
             kill $watcher 2>/dev/null || true
@@ -118,12 +153,12 @@ jobs:
             echo "::endgroup::"
             sleep 150  # macOS writes crash reports late on a busy machine
             echo "::group::crash reports"
-            python3 tests/crashes.py ~/Library/Logs/DiagnosticReports
+            python3 Tools/ci/crashes.py ~/Library/Logs/DiagnosticReports
             echo "::endgroup::"
             echo "::group::what the app logged"
             xcrun simctl spawn "$SIMULATOR" log show --last 25m --style compact \
-              --predicate 'subsystem == "com.chadjara.deadspan" OR (process BEGINSWITH "com.apple.WebKit" AND messageType >= 16)' \
-              2>/dev/null | grep -vE 'PrivateClick|IOSurfaceQuery|sandbox_enable' | cut -c1-260 | tail -120
+              --predicate 'subsystem == "com.chadjara.gunners" OR (process == "Gunners" AND messageType >= 16)' \
+              2>/dev/null | cut -c1-260 | tail -120
             echo "::endgroup::"
           fi
           cd "$RESULTS"
