@@ -426,7 +426,7 @@ struct FloatingWord {
         for b in world.bullets {
             let gun = Gun.all[b.gun].stats, d = SIMD3<Float>(sin(b.angle), 0, -cos(b.angle)), p = SIMD3<Float>(b.x, b.y, b.z)
             if gun.kind == .flame {
-                let t = b.age / max(0.01, b.life), hue = mix(RGB(0xFFE08A), RGB(0xFF4A10), t)
+                let t = b.age / max(0.01, b.life), hot = RGB(0xFFE08A), hue = hot + (RGB(0xFF4A10) - hot) * t
                 spot(p + [0, t * 0.35, 0], 0.16 + t * 0.85, hue * 1.5, (1 - t) * 0.6, solid: 0.25)
                 continue
             }
