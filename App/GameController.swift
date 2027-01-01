@@ -18,6 +18,7 @@ final class GameController: NSObject {
         let setup = WKWebViewConfiguration()
         setup.mediaTypesRequiringUserActionForPlayback = []
         setup.allowsInlineMediaPlayback = true
+        setup.preferences.isTextInteractionEnabled = false  // there is no text to select, only buttons to tap
         webView = WKWebView(frame: .zero, configuration: setup)
         super.init()
 

@@ -85,7 +85,7 @@ jobs:
           echo "SIMULATOR=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device"
-          for n in 1 2 3 4; do (sleep 60; exec yes > /dev/null) & done
+          for n in 1 2 3; do (sleep 60; exec yes > /dev/null) & done
           play() {
             : > last.log
             # A simulator sometimes stalls before the first test. Stop it after six minutes.
@@ -95,7 +95,7 @@ jobs:
             TEST_RUNNER_SCREENSHOT_DIR="$RESULTS" xcodebuild test-without-building \
               -project Deadspan.xcodeproj -scheme Deadspan -derivedDataPath build \
               -destination "id=$device" -collect-test-diagnostics never \
-              -test-iterations 8 -only-testing:UITests/PlayTests/testPlayingARun 2>&1 \
+              -test-iterations 10 -only-testing:UITests/PlayTests/testPlayingARun 2>&1 \
               | tee last.log | tee -a test.log | grep -E "error:|Test Case.*(passed|failed)|\*\* TEST" || result=$?
             kill $watcher 2>/dev/null || true
             return $result
