@@ -71,6 +71,7 @@ jobs:
             ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO 2>&1 \
             | tee build.log | grep -E 'error:|warning:|BUILD' || { tail -40 build.log; exit 1; }
       - name: Play the game in the simulator
+        timeout-minutes: 25
         run: |
           device=$(xcrun simctl list devices available --json | python3 -c "
           import json, sys
@@ -82,11 +83,26 @@ jobs:
           print(device['udid'])" "$DEVICE")
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device"
+          play() {
+            : > last.log
+            # A simulator sometimes stalls before the first test. Stop it after six minutes.
+            (sleep 360; grep -q "Test Case.*started" last.log || pkill -f "xcodebuild test-without-building") \
+              > /dev/null 2>&1 &
+            local watcher=$! result=0
+            TEST_RUNNER_SCREENSHOT_DIR="$RESULTS" xcodebuild test-without-building \
+              -project Deadspan.xcodeproj -scheme Deadspan -derivedDataPath build \
+              -destination "id=$device" -collect-test-diagnostics never 2>&1 \
+              | tee last.log | tee -a test.log | grep -E "error:|Test Case.*(passed|failed)|\*\* TEST" || result=$?
+            kill $watcher 2>/dev/null || true
+            return $result
+          }
           set -o pipefail
-          TEST_RUNNER_SCREENSHOT_DIR="$RESULTS" xcodebuild test-without-building \
-            -project Deadspan.xcodeproj -scheme Deadspan -derivedDataPath build \
-            -destination "id=$device" -collect-test-diagnostics never 2>&1 \
-            | tee test.log | grep -E "error:|Test Case.*(passed|failed)|\*\* TEST"
+          play && exit 0
+          # Try once more only if no test had begun. A failed test is never tried again.
+          if grep -q "Test Case.*started" last.log; then exit 1; fi
+          echo "No test started, trying once more"
+          tail -20 last.log
+          play
       # Pictures go into the log as text. Logs are free, while files uploaded as
       # artifacts count toward a storage allowance that can be billed.
       - name: Show results and screenshots

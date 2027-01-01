@@ -31,6 +31,7 @@ final class PlayTests: XCTestCase {
         let play = app.webViews.buttons["Play"]
         XCTAssertTrue(play.waitForExistence(timeout: 90), "The home screen did not appear")
         XCTAssertTrue(app.webViews.staticTexts["Level 12"].exists)
+        sleep(3)  // let the first frame reach the screen
         picture("1-home")
 
         play.tap()
