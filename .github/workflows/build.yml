@@ -140,6 +140,26 @@ jobs:
           echo "No test started, trying once more"
           tail -20 last.log
           play
+      - name: Record two short clips
+        if: ${{ always() && matrix.name == 'picture gallery' }}
+        timeout-minutes: 8
+        run: |
+          xcrun simctl install "$SIMULATOR" build/Build/Products/Debug-iphonesimulator/Gunners.app
+          record() {  # name, screen, level, gun, seconds ahead, look, seconds to record
+            stars=$(python3 -c "print(','.join(['3'] * ($3 - 1)))")
+            marks=$(python3 -c "print(','.join(['3' if i == $4 else '1' for i in range(15)]))")
+            export SIMCTL_CHILD_GUNNERS_SAVE="{\"name\":\"Alex\",\"level\":$3,\"scrap\":900,\"droids\":9000,\"fails\":0,\"squad\":17,\"power\":$(($3 + 14)),\"rate\":$3,\"gun\":$4,\"marks\":[$marks],\"stars\":[$stars],\"resistance\":900,\"veterans\":9,\"chapterSeen\":6}"
+            export SIMCTL_CHILD_GUNNERS_SCREEN=$2 SIMCTL_CHILD_GUNNERS_AHEAD=$5 SIMCTL_CHILD_GUNNERS_LOOK=$6 SIMCTL_CHILD_GUNNERS_BOT=careful SIMCTL_CHILD_GUNNERS_QUIET=1 SIMCTL_CHILD_GUNNERS_FOLDER=clip
+            xcrun simctl launch --terminate-running-process "$SIMULATOR" com.chadjara.gunners
+            sleep 6
+            xcrun simctl io "$SIMULATOR" recordVideo --codec h264 --force "$RESULTS/$1.mov" & recorder=$!
+            sleep "$7"
+            kill -INT $recorder; wait $recorder || true
+            avconvert --preset PresetMediumQuality --source "$RESULTS/$1.mov" --output "$RESULTS/$1.mp4" --replace || cp "$RESULTS/$1.mov" "$RESULTS/$1.mp4"
+            ls -la "$RESULTS/$1".m*
+          }
+          record clip-level play 17 8 12 light 20
+          record clip-boss boss 30 12 0 dark 18
       # Pictures go into the log as text. Logs are free, while files uploaded as
       # artifacts count toward a storage allowance that can be billed.
       - name: Show results and screenshots
@@ -168,5 +188,11 @@ jobs:
             sips -Z 1200 -s format jpeg -s formatOptions 65 "$image" --out "$name.jpg" > /dev/null || continue
             echo "::group::picture $name"
             base64 -b 8000 -i "$name.jpg"
+            echo "::endgroup::"
+          done
+          for clip in *.mp4; do
+            [ -f "$clip" ] && [ "$(stat -f %z "$clip")" -lt 20000000 ] || continue
+            echo "::group::clip ${clip%.mp4}"
+            base64 -b 8000 -i "$clip"
             echo "::endgroup::"
           done
