@@ -116,13 +116,8 @@ jobs:
             echo "::group::steps of the failed test"
             grep -E "^ +t = |Test Case" test.log | tail -250 | grep -vE "Find:|snapshot"
             echo "::endgroup::"
-            echo "::group::why the app stopped, if it did"
-            for report in ~/Library/Logs/DiagnosticReports/Deadspan*; do
-              [ -f "$report" ] && { echo "$report"; head -c 3000 "$report"; echo; }
-            done
-            xcrun simctl spawn "$SIMULATOR" log show --last 25m --style compact \
-              --predicate '(process == "runningboardd" OR process == "SpringBoard") AND eventMessage CONTAINS "chadjara.deadspan" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "exited" OR eventMessage CONTAINS[c] "watchdog")' \
-              2>/dev/null | cut -c1-400 | tail -25
+            echo "::group::crash reports"
+            python3 tests/crashes.py ~/Library/Logs/DiagnosticReports
             echo "::endgroup::"
             echo "::group::what the app logged"
             xcrun simctl spawn "$SIMULATOR" log show --last 25m --style compact \
