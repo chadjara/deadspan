@@ -458,7 +458,7 @@ struct FloatingWord {
         for p in world.particles {
             let t = p.age / p.life
             if p.isGlow {
-                spot(p.position, p.size * (1.6 + t * 1.2), p.color * 1.3, (1 - t) * (p.size > 0.5 ? 0.38 : 0.8), solid: p.size > 0.5 ? 0.1 : 0.15)
+                spot(p.position, p.size * (1.6 + t * 1.2), p.color * 1.3, (1 - t) * (p.size > 0.5 ? 0.24 : 0.8), solid: p.size > 0.5 ? 0.1 : 0.15)
                 // The biggest flashes light the road and show a ring.
                 if p.size > 0.7 {
                     flats.append(Panel(middle: [p.position.x, 0.04, p.position.z, PanelKind.ring.rawValue], across: [p.size * 2.6, 0, 0, t], along: [0, 0, -p.size * 2.6, 0], color: SIMD4(p.color, 1), cut: .zero))

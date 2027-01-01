@@ -11,7 +11,12 @@ struct GameView: UIViewRepresentable {
 
     func updateUIView(_ view: MetalView, context: Context) {
         view.isDark = isDark
-        view.setPace(isPlaying: game.screen == .playing && !game.isPaused && game.offer == nil, saver: game.settings.frameRate == .saver)
+        let isSaver = game.settings.frameRate == .saver
+        switch game.screen {
+        case .playing: view.setPace(game.isPaused || game.offer != nil ? .menu : isSaver ? .saver : .best)
+        case .welcome, .menu: view.setPace(.menu)
+        default: view.setPace(.page)
+        }
     }
 
     static func dismantleUIView(_ view: MetalView, coordinator: ()) { view.stop() }
@@ -27,7 +32,7 @@ final class MetalView: UIView {
     private var link: CADisplayLink?
     private var camera = Camera()
     private var lastTime = 0.0
-    private var pace = (isPlaying: false, saver: false)
+    private var pace = Pace.menu
     private var finger: UITouch?
     private var fingerX: CGFloat = 0
     /// Movement since the last frame, in road metres.
@@ -50,7 +55,7 @@ final class MetalView: UIView {
         let link = CADisplayLink(target: self, selector: #selector(drawFrame))
         link.add(to: .main, forMode: .common)
         self.link = link
-        setPace(isPlaying: false, saver: false)
+        setPace(.menu)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError("Not used") }
@@ -60,19 +65,27 @@ final class MetalView: UIView {
         link = nil
     }
 
-    /// Asks for the screen's best rate while playing, and less in menus to save the battery.
-    func setPace(isPlaying: Bool, saver: Bool) {
-        pace = (isPlaying, saver)
-        let best = Float(window?.screen.maximumFramesPerSecond ?? 60)
-        let rate: Float = isPlaying && !saver ? max(60, best) : 60
-        link?.preferredFrameRateRange = CAFrameRateRange(minimum: isPlaying ? min(rate, 60) : 30, maximum: rate, preferred: rate)
-        renderer?.frameBudget = 1000 / Double(rate)
+    /// How often to draw. The screen's best while playing, and less when the picture is only a backdrop, to save the battery.
+    enum Pace { case best, saver, menu, page }
+
+    func setPace(_ pace: Pace) {
+        self.pace = pace
+        let best = max(60, Float(window?.screen.maximumFramesPerSecond ?? 60))
+        let range = switch pace {
+        case .best: CAFrameRateRange(minimum: 60, maximum: best, preferred: best)
+        case .saver: CAFrameRateRange(minimum: 60, maximum: 60, preferred: 60)
+        case .menu: CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        // Pages cover the picture almost completely.
+        case .page: CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
+        }
+        link?.preferredFrameRateRange = range
+        renderer?.frameBudget = 1000 / Double(range.maximum)
     }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
         // Only now is it known how fast this screen can go.
-        setPace(isPlaying: pace.isPlaying, saver: pace.saver)
+        setPace(pace)
     }
 
     override func layoutSubviews() {
@@ -87,11 +100,10 @@ final class MetalView: UIView {
     // MARK: Drawing
 
     @objc private func drawFrame(_ link: CADisplayLink) {
+        guard let renderer, UIApplication.shared.applicationState != .background, bounds.width > 0, renderer.hasRoom() else { return }
         // Step to the moment this frame will be seen, so movement stays even.
         let now = link.targetTimestamp, dt = lastTime == 0 ? 0 : Float(min(0.1, now - lastTime))
         lastTime = now
-        guard let renderer, UIApplication.shared.applicationState != .background, bounds.width > 0 else { return }
-        renderer.waitForRoom()
         if drag != 0 {
             game.drag(drag)
             drag = 0

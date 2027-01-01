@@ -5,24 +5,24 @@ import XCTest
     override func setUp() async throws { continueAfterFailure = true }
 
     /// A save part-way through the campaign, with scrap to spend.
-    private func save(level: Int, name: String = "Alexandra", scrap: Int = 48_250) -> String {
+    private func save(level: Int, name: String = "Alexandra", scrap: Int = 48_250, extraPower: Int = 0) -> String {
         let guns = [0, 1, 2, 4, 6, 8, 10, 12, 15, 18, 21, 24, 27, 30, 34]
         let gun = guns.lastIndex { level > $0 } ?? 0
         let stars = (1..<max(1, level)).map { _ in "3" }.joined(separator: ",")
         let marks = guns.indices.map { $0 < gun ? "2" : $0 == gun && level > 1 ? "3" : "1" }.joined(separator: ",")
         // What the campaign simulator says a player owns by then.
-        let power = level < 12 ? (level - 1) * 3 / 2 : level + 6
+        let power = (level < 12 ? (level - 1) * 3 / 2 : level + 6) + extraPower
         return """
         {"name":"\(name)","level":\(level),"scrap":\(scrap),"droids":\(level * 640),"fails":0,"squad":\(min(17, level * 4 / 5)),"power":\(power),"rate":\(min(30, level)),\
         "gun":\(gun),"marks":[\(marks)],"stars":[\(stars)],"resistance":\(level * 47),"veterans":\(level > 1 ? 6 : 0),"chapterSeen":\((level - 1) / 5 + 1)}
         """
     }
 
-    private func launch(_ screen: String? = nil, level: Int? = nil, look: String = "light", bot: String? = nil, ahead: Double = 0, folder: String = UUID().uuidString, extra: [String: String] = [:]) -> XCUIApplication {
+    private func launch(_ screen: String? = nil, level: Int? = nil, look: String = "light", bot: String? = nil, ahead: Double = 0, extraPower: Int = 0, folder: String = UUID().uuidString, extra: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment = ["GUNNERS_QUIET": "1", "GUNNERS_LOOK": look, "GUNNERS_FOLDER": folder, "GUNNERS_AHEAD": "\(ahead)"]
         if let screen { app.launchEnvironment["GUNNERS_SCREEN"] = screen }
-        if let level { app.launchEnvironment["GUNNERS_SAVE"] = save(level: level) }
+        if let level { app.launchEnvironment["GUNNERS_SAVE"] = save(level: level, extraPower: extraPower) }
         if let bot { app.launchEnvironment["GUNNERS_BOT"] = bot }
         app.launchEnvironment.merge(extra) { $1 }
         app.launch()
@@ -189,10 +189,10 @@ import XCTest
         XCTAssertTrue(app.staticTexts["run-level"].waitForExistence(timeout: 30), "The next level did not start")
     }
 
-    /// Pictures of every zone and boss by day and night, for checking by eye.
+    /// Pictures of every zone and boss by day and night, for checking by eye. The squad is a little stronger, so it lives to be seen.
     func testGallery() throws {
         for (i, level) in [3, 6, 9, 12, 15, 18, 21, 24, 27, 30].enumerated() {
-            let app = launch("boss", level: level, look: i % 2 == 0 ? "light" : "dark", bot: "careful", extra: ["GUNNERS_FPS": "1"])
+            let app = launch("boss", level: level, look: i % 2 == 0 ? "light" : "dark", bot: "careful", extraPower: 9, extra: ["GUNNERS_FPS": "1"])
             XCTAssertTrue(app.staticTexts["run-level"].waitForExistence(timeout: 90))
             sleep(3)
             picture("3\(i)-boss-\(level)")
@@ -200,7 +200,7 @@ import XCTest
         }
         for (i, level) in [1, 8, 13, 17, 22, 28].enumerated() {
             for look in ["light", "dark"] {
-                let app = launch("play", level: level, look: look, bot: "careful", ahead: 30, extra: ["GUNNERS_FPS": "1"])
+                let app = launch("play", level: level, look: look, bot: "careful", ahead: 30, extraPower: 5, extra: ["GUNNERS_FPS": "1"])
                 XCTAssertTrue(app.staticTexts["run-level"].waitForExistence(timeout: 90))
                 sleep(3)
                 picture("4\(i)-zone-\(look)")

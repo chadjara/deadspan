@@ -18,7 +18,8 @@ import simd
     private let clock = GPUClock()
     private let gate = DispatchSemaphore(value: Renderer.framesAhead)
     private var slot = 0
-    private static let framesAhead = 3
+    /// Two keeps touches close to the picture: what you see is never more than two frames behind your finger.
+    private static let framesAhead = 2
 
     private struct Pipelines {
         var model, shadow, deck, depths, sky, skyMap, spot, streak, weather, panel, overlay, shrink, grow, finish: any MTLRenderPipelineState
@@ -186,8 +187,8 @@ import simd
 
     // MARK: One frame
 
-    /// Waits for room for another frame. Call this before reading touches, so the picture shows the newest one.
-    func waitForRoom() { gate.wait() }
+    /// False if the graphics chip is still busy with earlier frames. Skipping one is better than making touches wait.
+    func hasRoom() -> Bool { gate.wait(timeout: .now()) == .success }
     func giveUpRoom() { gate.signal() }
 
     func draw(_ world: World, camera: Camera, time: Float, fade: Float, to drawable: any CAMetalDrawable) {

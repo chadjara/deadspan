@@ -241,7 +241,7 @@ fragment float4 deckFragment(GroundOut in [[stage_in]], constant FrameInfo &f [[
         s.color = s.color * 0.16;
         s.rough = 0.35 + 0.4 * grime;
         float c1 = 1.0 - smoothstep(0.0, 0.022, abs(fog2(p * 0.9 + 4.0) - 0.47));
-        light += float3(1.0, 0.24, 0.04) * c1 * (1.0 + 0.9 * sin(time * 1.5 + grime * 20.0));
+        light += float3(1.0, 0.22, 0.04) * c1 * (0.42 + 0.34 * sin(time * 1.5 + grime * 20.0));
         float d = seam(p, float2(1.35, 1.35));
         s.color *= 1.0 - (1.0 - smoothstep(0.010, 0.024, d)) * 0.7;
     } else {
@@ -310,7 +310,7 @@ fragment float4 depthsFragment(GroundOut in [[stage_in]], constant FrameInfo &f 
         // Lava.
         float h = fog2(p * 0.10 + float2(time * 0.02, 0.0)), k = fog2(p * 0.24 - time * 0.03 + h * 2.0);
         float hot = smoothstep(0.42, 0.62, k);
-        c = mix(float3(0.030, 0.010, 0.012), float3(1.0, 0.22, 0.03) * 2.1, hot * hot);
+        c = mix(float3(0.030, 0.010, 0.012), float3(1.0, 0.20, 0.03) * 1.15, hot * hot);
     } else if (zone == 3) {
         // A city far below.
         float2 cell = float2(4.0, 5.0), id = floor(p / cell), q = fract(p / cell);
@@ -516,7 +516,7 @@ fragment float4 panelFragment(PanelOut in [[stage_in]], constant FrameInfo &f [[
         // A ring that spreads out after a blast.
         float r = length(in.at), t = in.numbers.y;
         float ring = exp(-pow((r - t) * 9.0, 2.0)) * (1.0 - t);
-        return float4(c.rgb * ring * 2.0, ring * 0.1);
+        return float4(c.rgb * ring * 0.85, ring * 0.1);
     }
     if (kind == 6) {
         // A plain bar with round ends, for health. y is how full it is.

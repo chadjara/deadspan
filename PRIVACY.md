@@ -1,17 +1,15 @@
-# Deadspan privacy policy
+# Gunners privacy policy
 
-Last updated: December 31, 2026
+Last updated: January 1, 2027
 
-Deadspan does not collect personal information. It has no ads, no analytics, no tracking and no
-account, and it does not send anything to the developer.
+Gunners does not collect any information. It has no accounts, no passwords, no ads, no analytics
+and no tracking, and it does not use the internet.
 
-- **Your progress** is saved on your device. If iCloud is on, Apple also keeps a copy in your
-  iCloud account so your other devices can use it. The developer cannot see it.
-- **Game Center** is optional. If you are signed in, your highest level, zombie count and
-  achievements are sent to Apple and shown under your Game Center name. Apple's privacy policy
-  covers that data: https://www.apple.com/legal/privacy/
+The name you type, your settings and your progress are saved only on your device, in the app's own
+folder. If you back up your device, for example with iCloud Backup, Apple includes that folder in
+your backup. The developer cannot see it.
 
-**Deleting your data:** "Start over" at the bottom of the Guns screen erases your progress on the
-device and in iCloud. Deleting the app removes it from the device.
+**Deleting your data:** Settings > Start the campaign again erases your progress. Deleting the app
+erases everything.
 
 **Questions:** open an issue at https://github.com/chadjara/deadspan/issues

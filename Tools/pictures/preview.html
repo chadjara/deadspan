@@ -1,0 +1,60 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id=c></canvas>
+<script>
+// Draws models with the game's own shading code, turned from Metal into GLSL.
+const q=new URLSearchParams(location.search), W=+(q.get('w')||1200), H=+(q.get('h')||700);
+const c=document.getElementById('c');c.width=W;c.height=H;
+const gl=c.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:true});
+const glsl=s=>s.replace(/#(ifndef|define|endif).*_H.*|#endif/g,'').replace(/\bstatic\s+/g,'').replace(/float([234])\b/g,'vec$1').replace(/\bsmooth1\b/g,'smoothK');
+async function main(){
+ const [bin,look,rig]=await Promise.all([fetch('/App/Resources/models.bin').then(r=>r.arrayBuffer()),fetch('/App/Shaders/Look.h').then(r=>r.text()),fetch('/App/Shaders/Rig.h').then(r=>r.text())]);
+ const hl=new DataView(bin).getUint32(4,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,8,hl)));
+ const vb=new Uint8Array(bin,8+hl,head.vertexBytes),ib=new Uint16Array(bin.slice(8+hl+head.vertexBytes));
+ const vs=`#version 300 es
+ precision highp float;
+ layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aC;layout(location=3) in vec4 aM;layout(location=4) in vec2 aV;
+ uniform mat4 VP;uniform vec4 J,K;uniform vec3 at;uniform float S,yaw,phase,swing,raise_,time;
+ out vec3 wp,nn,lp,ln;out vec4 cc;out vec3 mm;flat out float pat;
+ ${glsl(rig)}
+ void main(){vec3 n=normalize(aN.xyz);Posed o=pose(aP,n,floor(aM.w+.5),aV,J,K,phase,swing,raise_,time);
+ vec3 p=turnY(o.p*S,yaw)+at;wp=p;nn=turnY(o.n,yaw);lp=aP;ln=n;cc=vec4(aC.rgb*aC.rgb/65025.,aC.a);mm=aM.rgb/255.;pat=floor(aN.w+.5);gl_Position=VP*vec4(p,1.);}`;
+ const fs=`#version 300 es
+ precision highp float;precision highp int;
+ in vec3 wp,nn,lp,ln;in vec4 cc;in vec3 mm;flat in float pat;out vec4 o;
+ uniform vec3 eye,tint;uniform float time,pscale,clear;const float G=3.0;
+ ${glsl(look)}
+ Sky sky(){Sky s;s.top=vec3(${q.get('night')?'.01,.02,.06':'.12,.33,.62'});s.horizon=vec3(${q.get('night')?'.05,.07,.13':'.72,.80,.84'});s.ground=vec3(${q.get('night')?'.02,.02,.03':'.20,.18,.16'});s.sun=vec3(${q.get('night')?'.3,.4,.6':'1.9,1.6,1.25'});s.toSun=normalize(vec3(-.45,.62,.55));s.clouds=.45;s.night=${q.get('night')?'1.':'0.'};s.seed=3.;return s;}
+ vec3 blurred(vec3 d,float r,Sky s){if(r<.25)return skyColor(d,s);vec3 a=mix(s.horizon,s.top,pow(clamp(d.y,0.,1.),.55));a=d.y<0.?mix(s.horizon,s.ground,clamp(-d.y*4.,0.,1.)):a;return a+s.sun*pow(max(dot(d,s.toSun),0.),mix(40.,3.,r))*.3;}
+ void main(){Sky s=sky();vec3 n=normalize(nn);vec3 v=normalize(eye-wp);
+ Surface u;u.color=cc.rgb;u.metal=mm.x;u.rough=mm.y;u.glow=mm.z;
+ if(cc.a>.5&&cc.a<1.5)u.color*=tint;if(cc.a>1.5&&cc.a<2.5)u.color=vec3(.55,.3,.18);
+ u=detail(u,pat,lp*pscale,normalize(ln),time,1.);
+ vec3 c=sunlight(u,n,v,s.toSun,s.sun*${q.get('night')?'1.':'1.55'},1.);
+ c+=skylight(u,n,v,mix(s.horizon,s.top,.35)*1.25,s.ground*1.2,blurred(reflect(-v,n),u.rough,s));
+ c+=pow(1.-max(dot(n,v),0.),4.)*.12*s.horizon;
+ c+=u.color*u.glow*G;
+ o=vec4(pow(develop(c),vec3(1./2.2)),1.);}`;
+ const mk=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)){document.title='ERR '+gl.getShaderInfoLog(x);throw gl.getShaderInfoLog(x)}return x};
+ const pr=gl.createProgram();gl.attachShader(pr,mk(gl.VERTEX_SHADER,vs));gl.attachShader(pr,mk(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){document.title='ERR '+gl.getProgramInfoLog(pr);throw 1}gl.useProgram(pr);
+ const B=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,B);gl.bufferData(gl.ARRAY_BUFFER,vb,gl.STATIC_DRAW);
+ const I=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,I);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ib,gl.STATIC_DRAW);
+ const U=n=>gl.getUniformLocation(pr,n);
+ gl.enable(gl.DEPTH_TEST);if(!q.get('nocull'))gl.enable(gl.CULL_FACE);
+ const bg=q.get('clear')?[0,0,0,0]:(q.get('night')?[.06,.07,.1,1]:[.62,.68,.7,1]);gl.clearColor(...bg);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const show=JSON.parse(q.get('show')); // [{n,x,y,z,s,yaw,lod,tint,phase,swing,raise}]
+ const cam=JSON.parse(q.get('cam')||'{"e":[0,1.6,7],"t":[0,1,0],"f":30}');
+ const sub=(a,b)=>a.map((v,i)=>v-b[i]),cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],un=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)},dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const f=un(sub(cam.t,cam.e)),r=un(cr(f,[0,1,0])),u=cr(r,f),T=1/Math.tan(cam.f*Math.PI/360),N=.1,F=200;
+ const view=[r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dt(r,cam.e),-dt(u,cam.e),dt(f,cam.e),1],P=[T*H/W,0,0,0,0,T,0,0,0,0,(F+N)/(N-F),-1,0,0,2*F*N/(N-F),0];
+ const VP=new Float32Array(16);for(let a=0;a<4;a++)for(let b=0;b<4;b++){let s=0;for(let k=0;k<4;k++)s+=P[k*4+b]*view[a*4+k];VP[a*4+b]=s}
+ gl.uniformMatrix4fv(U('VP'),false,VP);gl.uniform3fv(U('eye'),cam.e);gl.uniform1f(U('time'),+(q.get('time')||2));
+ const miss=[];
+ for(const s of show){const m=head.models.find(m=>m.name===s.n);if(!m){miss.push(s.n);continue}const l=m.lods[Math.min(m.lods.length-1,s.lod||0)];
+  gl.uniform4fv(U('J'),m.joints.slice(0,4));gl.uniform4fv(U('K'),m.joints.slice(4));gl.uniform3f(U('at'),s.x||0,s.y||0,s.z||0);gl.uniform1f(U('S'),s.s||1);gl.uniform1f(U('yaw'),s.yaw||0);
+  gl.uniform1f(U('phase'),s.phase??.8);gl.uniform1f(U('swing'),s.swing??.5);gl.uniform1f(U('raise_'),s.raise||0);gl.uniform1f(U("pscale"),m.joints[7]||1);
+  const t=s.tint??0xFFFFFF,L=v=>Math.pow(v/255,2.2);gl.uniform3f(U('tint'),L(t>>16&255),L(t>>8&255),L(t&255));
+  const o=l.firstVertex*32;[[0,3,gl.FLOAT,0],[1,4,gl.BYTE,12],[2,4,gl.UNSIGNED_BYTE,16],[3,4,gl.UNSIGNED_BYTE,20],[4,2,gl.FLOAT,24]].forEach(([i,n,t,k])=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,t,false,32,o+k)});
+  gl.drawElements(gl.TRIANGLES,l.indexCount,gl.UNSIGNED_SHORT,l.firstIndex*2)}
+ document.title='READY '+miss.join(',')+gl.getError();
+}
+main().catch(e=>{document.title='ERR '+e;console.log(e)});
+</script>

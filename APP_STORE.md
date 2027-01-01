@@ -4,15 +4,19 @@ Nothing here costs more than the Apple Developer Program membership.
 
 ## 1. Settle the name first
 
-Other projects already use the name Deadspan, including a zombie bridge game. App Store names must
-be unique, so check yours in App Store Connect before anything else. To rename the app, change
-`INFOPLIST_KEY_CFBundleDisplayName` and `PRODUCT_BUNDLE_IDENTIFIER` in the Xcode project, and the
-title in `web/index.html`. The bundle ID cannot change after the first upload.
+"Gunners" is a working title. Arsenal Football Club has registered GUNNERS as a trademark in the
+United States, and several games use the word too. Pick a name you can keep, and check it in App
+Store Connect, where names must be unique. To rename the app, change three things:
+
+- `INFOPLIST_KEY_CFBundleDisplayName` and `PRODUCT_BUNDLE_IDENTIFIER` in the Xcode project
+- the title in `App/Screens/MenuView.swift`
+
+The bundle ID cannot change after the first upload.
 
 ## 2. Set up the app with Apple
 
-1. In the developer portal, under Identifiers, register `com.chadjara.deadspan` and turn on
-   Game Center and iCloud (key-value storage).
+1. In the developer portal, under Identifiers, register the bundle ID. It needs no extra
+   capabilities.
 2. In App Store Connect, create a new iOS app with that bundle ID.
 3. Under Users and Access, Integrations, create an API key with the App Manager role. If signing
    fails, the key needs the Admin role.
@@ -32,28 +36,12 @@ Never put these in a file here: the repository is public.
 
 ## 4. Upload
 
-Open the Actions tab, choose TestFlight, and press Run workflow. It runs only when started by hand.
+Open the Actions tab, choose TestFlight, and press Run workflow. It runs only when started by hand,
+and only from the `main` branch.
 
-## 5. Add the Game Center items
+## 5. Before review
 
-In App Store Connect, under Game Center, using these exact IDs. The game works without them.
-
-| Leaderboard ID | Name | Score |
-| --- | --- | --- |
-| `deadspan.levels` | Highest level | Integer, high to low |
-| `deadspan.zombies` | Zombies stopped | Integer, high to low |
-
-| Achievement ID | Name | Earned by |
-| --- | --- | --- |
-| `deadspan.firstboss` | Toll paid | Beating a boss |
-| `deadspan.fullcrew` | Full crew | Having 100 crew at once |
-| `deadspan.hundredfeet` | Low clearance | Beating a boss 100 ft or taller |
-| `deadspan.allguns` | Fully stocked | Unlocking all 15 guns |
-| `deadspan.zombies10k` | Road cleared | Stopping 10,000 zombies |
-
-## 6. Before review
-
-- Read `PRIVACY.md`, then link to it as the privacy policy. The matching privacy label is
-  "Data not collected".
-- Answer the age rating questions for frequent cartoon or fantasy violence and mild horror.
-- Take screenshots, and play on a real iPhone: simulators have no vibration.
+- Link to `PRIVACY.md` as the privacy policy. The matching privacy label is "Data not collected".
+- Answer the age rating questions for frequent cartoon or fantasy violence.
+- Take screenshots, and play on a real iPhone: simulators have no vibration and top out at 60
+  frames a second.

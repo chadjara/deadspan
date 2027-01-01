@@ -4,7 +4,7 @@ import pathlib
 import sys
 
 for path in sorted(pathlib.Path(sys.argv[1]).glob("*.ips")):
-    if not path.name.startswith(("Deadspan", "com.apple.WebKit")):
+    if not path.name.startswith(("Gunners",)):
         continue
     print("=====", path.name)
     try:

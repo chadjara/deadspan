@@ -3,9 +3,9 @@ import SwiftUI
 
 /// The game's name, over the picture.
 struct TitleView: View {
-    var size: CGFloat = 64
+    @Environment(\.horizontalSizeClass) private var width
     var body: some View {
-        Text("GUNNERS").font(.stencil(size)).foregroundStyle(.white)
+        Text("GUNNERS").font(.stencil(width == .regular ? 104 : 64)).foregroundStyle(.white)
             .shadow(color: .black.opacity(0.55), radius: 0, x: 0, y: 3).shadow(color: .black.opacity(0.35), radius: 14)
             .lineLimit(1).minimumScaleFactor(0.5)
             .accessibilityAddTraits(.isHeader)
