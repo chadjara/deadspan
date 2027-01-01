@@ -81,6 +81,7 @@ jobs:
           device = next(d for r, d in found if r == newest)
           print(device['name'], newest, file=sys.stderr)
           print(device['udid'])" "$DEVICE")
+          echo "SIMULATOR=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device"
           play() {
@@ -91,7 +92,8 @@ jobs:
             local watcher=$! result=0
             TEST_RUNNER_SCREENSHOT_DIR="$RESULTS" xcodebuild test-without-building \
               -project Deadspan.xcodeproj -scheme Deadspan -derivedDataPath build \
-              -destination "id=$device" -collect-test-diagnostics never 2>&1 \
+              -destination "id=$device" -collect-test-diagnostics never \
+              -test-iterations 3 -run-tests-until-failure 2>&1 \
               | tee last.log | tee -a test.log | grep -E "error:|Test Case.*(passed|failed)|\*\* TEST" || result=$?
             kill $watcher 2>/dev/null || true
             return $result
@@ -112,7 +114,12 @@ jobs:
           grep -hE 'Test Case.*(passed|failed)' test.log 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY" || true
           if grep -q "Test Case.*failed" test.log 2>/dev/null; then
             echo "::group::steps of the failed test"
-            grep -E "^ +t = |Test Case" test.log | tail -120
+            grep -E "^ +t = |Test Case" test.log | tail -250 | grep -vE "Find:|snapshot"
+            echo "::endgroup::"
+            echo "::group::what the app logged"
+            xcrun simctl spawn "$SIMULATOR" log show --last 25m --style compact \
+              --predicate 'subsystem == "com.chadjara.deadspan" OR (process BEGINSWITH "com.apple.WebKit" AND messageType >= 16)' \
+              2>/dev/null | cut -c1-260 | tail -120
             echo "::endgroup::"
           fi
           cd "$RESULTS"

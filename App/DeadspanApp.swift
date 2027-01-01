@@ -18,7 +18,7 @@ struct DeadspanApp: App {
             .defersSystemGestures(on: .all)
         }
         .onChange(of: phase) { _, new in
-            if new != .active { game.pause() }
+            if new == .active { game.resume() } else { game.pause() }
         }
     }
 }

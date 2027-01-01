@@ -1,3 +1,4 @@
+import OSLog
 import UIKit
 import WebKit
 
@@ -10,6 +11,7 @@ final class GameController: NSObject {
     private let saves = SaveStore()
     private let haptics = Haptics()
     private let gameCenter = GameCenter()
+    private let log = Logger(subsystem: "com.chadjara.deadspan", category: "game")
     private let folder = Bundle.main.url(forResource: "web", withExtension: nil)
 
     override init() {
@@ -38,6 +40,11 @@ final class GameController: NSObject {
     /// Pauses a run, for example when a call comes in.
     func pause() {
         webView.evaluateJavaScript("window.deadspan?.pause()", completionHandler: nil)
+    }
+
+    /// Draws the picture again: iOS may have dropped it while the app was in the background.
+    func resume() {
+        webView.evaluateJavaScript("window.deadspan?.resume()", completionHandler: nil)
     }
 
     private func load() {
@@ -79,7 +86,10 @@ extension GameController: WKScriptMessageHandler {
         case "gamecenter":
             gameCenter.show()
         case "ready":
+            log.notice("The game is ready")
             gameCenter.signIn()
+        case "log":
+            if let text = body["text"] as? String { log.error("\(text.prefix(300), privacy: .public)") }
         default:
             break
         }
@@ -94,6 +104,7 @@ extension GameController: WKNavigationDelegate {
 
     /// iOS can stop a web view in the background to free memory. Start the game again from the save.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        log.error("iOS stopped the web view. Loading the game again.")
         load()
     }
 }

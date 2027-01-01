@@ -232,6 +232,7 @@ const bossInfo=l=>{const t=bossTier(l);if(t<0)return null;const b=BOSS[t%10],lap
 /* ───────── save ───────── */
 // Inside the iPhone app, the page talks to Swift: vibration, saves and Game Center. On the web these calls do nothing.
 const nat=window.webkit?.messageHandlers?.deadspan,tell=(type,d={})=>{try{nat?.postMessage({type,...d})}catch(e){}};
+if(nat)addEventListener('error',e=>tell('log',{text:String(e.message).slice(0,200)+' at line '+e.lineno}));
 let buzzT=0;const buzz=k=>{const n=performance.now();if(!nat||!k||n-buzzT<(k==='heavy'||k==='success'||k==='error'?40:90))return;buzzT=n;tell('haptic',{k})};
 const KEY='deadspan-1',fresh=()=>({r:0,z:0,fails:0,lv:1,coins:0,crew:0,pow:0,rate:0,gun:0,mk:[1],mute:false,t:0});
 let S=fresh();
@@ -786,19 +787,25 @@ const held={};addEventListener('keydown',e=>{held[e.key]=1;if(pick&&/^[123]$/.te
 document.addEventListener('touchmove',e=>{if(!e.target.closest?.('#guns'))e.preventDefault()},{passive:false});
 let paused=false;function pause(p){paused=p;$('paused').hidden=!p}
 $('pz').onclick=()=>{if(st==='play')pause(true)};$('res').onclick=()=>{audio();pause(false)};$('quit').onclick=()=>{pause(false);S.coins+=Math.round(run.coins);save();goHome()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='play')pause(true)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(st==='play')pause(true)}else wake()});
 $('play').onclick=()=>{audio();sfx.tap();start(sel)};$('arm').onclick=()=>{audio();sfx.tap();renderGuns();$('armory').hidden=false};$('ax').onclick=()=>{$('armory').hidden=true;renderHome()};
 $('prev').onclick=()=>{if(sel>1){sel--;homeHorde();renderHome()}};$('next').onclick=()=>{if(sel<S.lv){sel++;homeHorde();renderHome()}};
 $('snd').onclick=()=>{S.mute=!S.mute;audio();if(out)out.gain.value=S.mute?0:.55;save();renderHome()};
 $('eg').onclick=()=>{audio();sfx.tap();if(st==='lose')start(L);else goHome()};$('eb').onclick=()=>{audio();goHome()};
 
 if(nat){$('gc').hidden=false;$('gc').onclick=()=>{sfx.tap();tell('gamecenter')}}
-// called by the iPhone app: pause when it goes to the background, and take a newer save that arrives from iCloud
-window.deadspan={pause(){if(st==='play'&&!paused)pause(true)},load(json){try{const d=JSON.parse(json);if(ahead(d)&&st==='home'){const m=S.mute;adopt(d);S.mute=m;goHome()}}catch(e){}}};
+// called by the iPhone app: pause when it goes to the background, redraw when it returns, and take a newer save that arrives from iCloud
+window.deadspan={pause(){if(st==='play'&&!paused)pause(true)},resume(){wake()},load(json){try{const d=JSON.parse(json);if(ahead(d)&&st==='home'){const m=S.mute;adopt(d);S.mute=m;goHome()}}catch(e){}}};
 
 /* ───────── loop ───────── */
-let last=0,slow=0,fr=0,still=false;
-function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000||.016;last=t;if(window.__hold)return;
+let last=0,slow=0,fr=0,still=false,lost=0;
+// A phone may throw away the picture, or the whole graphics context, while the game is in the background.
+// three.js reloads everything when the context comes back. If it never does, bank the run's coins and start afresh.
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=performance.now();tell('log',{text:'graphics context lost'});if(st==='play')pause(true)});
+cv.addEventListener('webglcontextrestored',()=>{lost=0;still=false;tell('log',{text:'graphics context restored'})});
+function wake(){still=false;if(ren.getContext().isContextLost()&&!lost)lost=performance.now()}
+function restart(){tell('log',{text:'restarting without graphics'});if(st==='play'&&run)S.coins+=Math.round(run.coins);save();location.reload()}
+function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000||.016;last=t;if(window.__hold)return;if(lost){if(performance.now()-lost>5000){lost=performance.now()+1e9;restart()}return}
  // nothing moves behind the pause, perk and gun screens: draw one frame, then rest to save battery
  const rest=paused||!!pick||!$('armory').hidden;if(rest&&still)return;still=rest;const dt=Math.min(.034,raw);
  if(!paused&&!pick){if(st==='play'){const k=(held.ArrowRight||held.d?1:0)-(held.ArrowLeft||held.a?1:0);if(k)tx+=k*8.5*dt}step(dt)}
