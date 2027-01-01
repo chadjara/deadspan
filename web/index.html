@@ -150,7 +150,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div id="hint" hidden>Drag to move the crew.<br>Shoot signs to raise their number.</div>
   <div id="gunhud"><img alt=""><span></span></div><div id="pkhud"></div>
 </div>
-<div id="tag" hidden></div><div id="fx"></div>
+<div id="tag" aria-hidden="true" hidden></div><div id="fx" aria-hidden="true"></div>
 <div id="warn" hidden><p></p></div>
 
 <div id="armory" class="sheet" hidden><header><h2>Guns</h2><span class="coin" id="ac">0</span><button class="ic" id="ax" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div id="guns"></div></div>
@@ -297,7 +297,7 @@ scene.fog=new T.Fog('#fff',45,150);
 const hemi=new T.HemisphereLight('#fff','#888',1.6),sun=new T.DirectionalLight('#fff',2.2);sun.position.set(-6,12,8);scene.add(hemi,sun);
 let pr=Math.min(devicePixelRatio||1,2),vw=1,vh=1,tanV=.5;
 function fit(){vw=innerWidth;vh=innerHeight;ren.setPixelRatio(pr);ren.setSize(vw,vh,false);cam.aspect=vw/vh;tanV=Math.max(.5,.272/cam.aspect);cam.fov=2*Math.atan(tanV)*180/PI;cam.updateProjectionMatrix()}
-addEventListener('resize',fit);
+addEventListener('resize',()=>{fit();still=false});
 
 /* geometry builder: merges shapes, stores colour and which limb each vertex belongs to */
 class B{constructor(){this.p=[];this.n=[];this.c=[];this.g=[]}
@@ -797,8 +797,10 @@ if(nat){$('gc').hidden=false;$('gc').onclick=()=>{sfx.tap();tell('gamecenter')}}
 window.deadspan={pause(){if(st==='play'&&!paused)pause(true)},load(json){try{const d=JSON.parse(json);if(ahead(d)&&st==='home'){const m=S.mute;adopt(d);S.mute=m;goHome()}}catch(e){}}};
 
 /* ───────── loop ───────── */
-let last=0,slow=0,fr=0;
-function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000||.016;last=t;if(window.__hold)return;const dt=Math.min(.034,raw);
+let last=0,slow=0,fr=0,still=false;
+function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000||.016;last=t;if(window.__hold)return;
+ // nothing moves behind the pause, perk and gun screens: draw one frame, then rest to save battery
+ const rest=paused||!!pick||!$('armory').hidden;if(rest&&still)return;still=rest;const dt=Math.min(.034,raw);
  if(!paused&&!pick){if(st==='play'){const k=(held.ArrowRight||held.d?1:0)-(held.ArrowLeft||held.a?1:0);if(k)tx+=k*8.5*dt}step(dt)}
  draw(paused||pick?0:dt);
  if(raw<.2&&++fr>50){slow=slow*.95+raw*.05;if(fr>140&&slow>.0225&&pr>1){pr=Math.max(1,pr-.3);fr=60;slow=.016;fit()}}}

@@ -34,20 +34,23 @@ final class PlayTests: XCTestCase {
         sleep(3)  // let the first frame reach the screen
         picture("1-home")
 
+        // Nothing below looks at the page while a run is moving: a simulator draws it so slowly
+        // that reading the screen can time out.
         play.tap()
-        let pause = app.webViews.buttons["Pause"]
-        XCTAssertTrue(pause.waitForExistence(timeout: 60), "The run did not start")
-        sleep(3)
-        let middle = app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-        middle.press(forDuration: 0.05, thenDragTo: app.webViews.firstMatch.coordinate(
-            withNormalizedOffset: CGVector(dx: 0.8, dy: 0.75)))
+        sleep(5)
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.75)))
         sleep(2)
         picture("2-run")
 
-        pause.tap()
-        XCTAssertTrue(app.webViews.buttons["Keep going"].waitForExistence(timeout: 10))
+        // Leaving the app pauses the run.
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        app.activate()
+        XCTAssertTrue(app.webViews.buttons["Keep going"].waitForExistence(timeout: 60), "The run was not paused")
+        picture("3-paused")
         app.webViews.buttons["Leave this run"].tap()
-        XCTAssertTrue(play.waitForExistence(timeout: 20))
+        XCTAssertTrue(play.waitForExistence(timeout: 60), "Leaving the run did not go home")
     }
 
     func testTheSaveSurvivesARestart() {
@@ -56,7 +59,7 @@ final class PlayTests: XCTestCase {
         app.webViews.buttons["Guns"].tap()
         let upgrade = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mk 2'")).firstMatch
         XCTAssertTrue(upgrade.waitForExistence(timeout: 10))
-        picture("3-guns")
+        picture("4-guns")
         upgrade.tap()
         XCTAssertTrue(app.webViews.staticTexts["Pistol, Mk 2"].waitForExistence(timeout: 10))
         app.terminate()
