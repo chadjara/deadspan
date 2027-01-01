@@ -110,6 +110,11 @@ jobs:
         run: |
           grep -hE 'error:' build.log test.log 2>/dev/null | sort -u | head -20 | sed "s|$PWD/||;s/^/::error::/" || true
           grep -hE 'Test Case.*(passed|failed)' test.log 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY" || true
+          if grep -q "Test Case.*failed" test.log 2>/dev/null; then
+            echo "::group::steps of the failed test"
+            grep -E "^ +t = |Test Case" test.log | tail -120
+            echo "::endgroup::"
+          fi
           cd "$RESULTS"
           for image in *.png; do
             [ -f "$image" ] || continue

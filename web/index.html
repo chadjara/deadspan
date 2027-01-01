@@ -266,7 +266,7 @@ const gunMul=i=>1+.09*(mkOf(i)-1);
 
 /* ───────── sound ───────── */
 let AC=null,out,noise,lastShot=0;
-function audio(){if(AC){if(AC.state!=='running')AC.resume().catch(()=>{});return}
+function audio(){if(!AC&&S.mute)return;if(AC){if(AC.state!=='running')AC.resume().catch(()=>{});return}
  try{AC=new(window.AudioContext||window.webkitAudioContext)();out=AC.createGain();out.gain.value=S.mute?0:.55;const cp=AC.createDynamicsCompressor();out.connect(cp);cp.connect(AC.destination);
  noise=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R0()*2-1}catch(e){AC=null}}
 function nz(f,t,v,q=.8,type='bandpass',f2){if(!AC)return;const n=AC.currentTime,s=AC.createBufferSource(),g=AC.createGain(),b=AC.createBiquadFilter();s.buffer=noise;b.type=type;b.frequency.setValueAtTime(f,n);if(f2)b.frequency.exponentialRampToValueAtTime(f2,n+t);b.Q.value=q;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0008,n+t);s.connect(b);b.connect(g);g.connect(out);s.start(n,R0()*.7);s.stop(n+t+.02)}
@@ -789,7 +789,7 @@ $('pz').onclick=()=>{if(st==='play')pause(true)};$('res').onclick=()=>{audio();p
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='play')pause(true)});
 $('play').onclick=()=>{audio();sfx.tap();start(sel)};$('arm').onclick=()=>{audio();sfx.tap();renderGuns();$('armory').hidden=false};$('ax').onclick=()=>{$('armory').hidden=true;renderHome()};
 $('prev').onclick=()=>{if(sel>1){sel--;homeHorde();renderHome()}};$('next').onclick=()=>{if(sel<S.lv){sel++;homeHorde();renderHome()}};
-$('snd').onclick=()=>{audio();S.mute=!S.mute;if(out)out.gain.value=S.mute?0:.55;save();renderHome()};
+$('snd').onclick=()=>{S.mute=!S.mute;audio();if(out)out.gain.value=S.mute?0:.55;save();renderHome()};
 $('eg').onclick=()=>{audio();sfx.tap();if(st==='lose')start(L);else goHome()};$('eb').onclick=()=>{audio();goHome()};
 
 if(nat){$('gc').hidden=false;$('gc').onclick=()=>{sfx.tap();tell('gamecenter')}}

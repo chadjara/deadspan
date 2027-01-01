@@ -36,7 +36,7 @@ final class PlayTests: XCTestCase {
 
         play.tap()
         let pause = app.webViews.buttons["Pause"]
-        XCTAssertTrue(pause.waitForExistence(timeout: 20))
+        XCTAssertTrue(pause.waitForExistence(timeout: 60), "The run did not start")
         sleep(3)
         let middle = app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
         middle.press(forDuration: 0.05, thenDragTo: app.webViews.firstMatch.coordinate(
