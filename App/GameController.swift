@@ -28,6 +28,7 @@ final class GameController: NSObject {
         webView.scrollView.isScrollEnabled = false
         webView.scrollView.bounces = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.scrollView.delaysContentTouches = false
         #if DEBUG
         webView.isInspectable = true
         #endif
@@ -44,7 +45,35 @@ final class GameController: NSObject {
 
     /// Draws the picture again: iOS may have dropped it while the app was in the background.
     func resume() {
+        stopDelayingTouches()
         webView.evaluateJavaScript("window.deadspan?.resume()", completionHandler: nil)
+    }
+
+    /// Hands every touch to the game at once.
+    ///
+    /// By default UIKit holds touches back while it checks for scrolling and system swipes. That adds lag,
+    /// and on a very busy device UIKit can crash while holding them (`_delayTouchesForEvent:inPhase:`).
+    private func stopDelayingTouches() {
+        var views: [UIView] = [webView]
+        var parent = webView.superview
+        while let view = parent {
+            release(view)
+            parent = view.superview
+        }
+        while let view = views.popLast() {
+            release(view)
+            views += view.subviews
+        }
+    }
+
+    private func release(_ view: UIView) {
+        for gesture in view.gestureRecognizers ?? [] where gesture.delaysTouchesBegan || gesture.delaysTouchesEnded {
+            gesture.delaysTouchesBegan = false
+            gesture.delaysTouchesEnded = false
+            #if DEBUG
+            log.debug("No longer delaying touches: \(String(describing: Swift.type(of: gesture)), privacy: .public)")
+            #endif
+        }
     }
 
     private func load() {
@@ -96,6 +125,7 @@ extension GameController: WKScriptMessageHandler {
             gameCenter.show()
         case "ready":
             log.notice("The game is ready")
+            stopDelayingTouches()
             gameCenter.signIn()
         case "log":
             if let text = body["text"] as? String { log.error("\(text.prefix(300), privacy: .public)") }
